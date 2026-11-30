@@ -248,7 +248,7 @@ public sealed class CriticalJourneysTests
 
         await page.Locator(".panel--success").WaitForAsync();
         Assert.True(File.Exists(workspace.DatabasePath));
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
     private static async Task RunWorkspaceStepAsync(
@@ -350,7 +350,7 @@ public sealed class CriticalJourneysTests
         Assert.True(
             successCount == 1,
             validationDetails);
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
     private static async Task RunBackupStepAsync(
@@ -391,7 +391,7 @@ public sealed class CriticalJourneysTests
                 workspace.BackupDirectory,
                 "*.wlbackup",
                 SearchOption.TopDirectoryOnly));
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
     private static async Task RunReadyNavigationAsync(
@@ -519,7 +519,7 @@ public sealed class CriticalJourneysTests
         await page.Locator("#settings-heading").WaitForAsync();
         Assert.Equal("/settings", new Uri(page.Url).AbsolutePath);
         await AssertPageFrameAsync(page);
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
     private static async Task<Uri> RunOpeningCutoverAsync(
@@ -827,7 +827,7 @@ public sealed class CriticalJourneysTests
             correctedEquityReceipt,
             new Uri(page.Url).AbsolutePath);
 
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
         baseAddress = await workspace.StartHostAsync();
 
         foreach (var receiptPath in new[]
@@ -1007,7 +1007,7 @@ public sealed class CriticalJourneysTests
             options);
 
         // Everything survives a restart, because nothing is held in memory.
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
         baseAddress = await workspace.StartHostAsync();
 
         foreach (var receiptPath in new[]
@@ -1156,7 +1156,7 @@ public sealed class CriticalJourneysTests
             new Uri(page.Url).AbsolutePath);
         Assert.Equal(1, await page.Locator("#gold-receipt-heading").CountAsync());
 
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
         baseAddress = await workspace.StartHostAsync();
 
         foreach (var receiptPath in new[]
@@ -1437,7 +1437,7 @@ public sealed class CriticalJourneysTests
             "evidence-observations-heading");
         var links = await SectionTextAsync(page, "evidence-links-heading");
 
-        await workspace.StopHostAsync();
+        await StopHostAfterLeavingPageAsync(page, workspace);
         baseAddress = await workspace.StartHostAsync();
 
         await GoToAsync(page, baseAddress, runPath);
@@ -2317,6 +2317,17 @@ public sealed class CriticalJourneysTests
             .FillAsync("Browser Test Account");
         await page.Locator("#Input_FundAssetName")
             .FillAsync("Browser Test Fund");
+    }
+
+    private static async Task StopHostAfterLeavingPageAsync(
+        IPage page,
+        BrowserTestWorkspace workspace)
+    {
+        // A visible heading can precede resource loads. Keep the host available
+        // until the document has loaded and Chromium has left the app origin.
+        await page.WaitForLoadStateAsync(LoadState.Load);
+        await page.GotoAsync("about:blank");
+        await workspace.StopHostAsync();
     }
 
     private static async Task GoToAsync(
