@@ -15,5 +15,6 @@ cross-cutting proposals that still require human acceptance.
 | ADR-008 | Accepted | The local UI is server-rendered Razor Pages in the existing loopback host |
 | ADR-009 | Accepted | Realized lot cost uses deterministic cumulative apportionment and explicit completeness |
 | ADR-010 | Accepted | Physical-gold pieces move beside signed lot allocations and gross quantity drives realized-cost apportionment |
+| [ADR-011](ADR-011-provider-neutral-market-reference-observations.md) | Accepted | Provider-neutral market observations are durable reference evidence for derived dated valuation |
 
 If a future decision changes one of these, add a new ADR and mark the earlier one Superseded by the new ADR. Do not rewrite accepted history.
