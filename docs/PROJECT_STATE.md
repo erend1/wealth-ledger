@@ -156,10 +156,11 @@ was measured once rather than guarded by a committed test.
 
 ## Next delivery candidate
 
-M010 is Verified, and no milestone is In Progress. M011 (market/reference
-observations and dated valuation) is the next Planned candidate in `ROADMAP.md`.
-It has no milestone contract, so it needs one drafted and accepted before any
-implementation.
+M010 remains the current Verified checkpoint. The human owners accepted all
+nine [M011 gates](milestones/M011_market_reference_observations_and_dated_valuation.md)
+without amendment on 2026-11-30. [ADR-011](decisions/ADR-011-provider-neutral-market-reference-observations.md)
+records the accepted schema and provider boundary. M011 is the next delivery
+candidate in `ROADMAP.md` and implementation is pending.
 
 Every ROADMAP real-data readiness clause is now verified for synthetic data.
 Relying on WealthLedger for real household data remains the owner's decision,
@@ -169,7 +170,8 @@ Do not start live market data, provider-specific integration, optimization, AI/L
 
 ## Open decisions
 
-- Market/reference-data schemas and provider contracts.
+- Live provider selection, provider-specific contracts, and bulk import beyond
+  the accepted manual M011 capture boundary.
 - Authentication, authorization, and transport security. The household intends
   to move the API to a private home server so the UI can be reached from other
   devices. ADR-008 keeps normal operation loopback-only; that move requires its

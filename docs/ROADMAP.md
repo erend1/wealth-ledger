@@ -49,7 +49,7 @@ Statuses used here:
 | M008 | Verified | [Complete investment-fund lifecycle](milestones/M008_complete_investment_fund_lifecycle.md), including the recurring contribution UI, exact purchase costs, sale, scope-aware FIFO allocation, and completeness-aware realized cost | Eighteen decisions and ADR-009 accepted 2026-09-12 with four amendments; verified 2026-09-15 |
 | M009 | Verified | [Complete physical-gold lifecycle](milestones/M009_complete_physical_gold_lifecycle.md), including exact gross weight, fineness, pieces, making-charge treatment, selected-lot sale, custody transfer, and correction | All twenty decisions and ADR-010 accepted 2026-09-14; migration 008, 930-test suite, browser, and recovery evidence verified 2026-09-16 |
 | M010 | Verified | [Searchable inventory, evidence, and reconciliation](milestones/M010_searchable_inventory_evidence_reconciliation.md) with broad ledger search, derived current/as-of positions and lot custody, retained evidence, and deterministic dated reconciliation | All twenty-two decisions accepted 2026-10-02; migrations 009 and 010, 1379-test suite, browser, and recovery evidence verified 2026-10-31 |
-| M011 | Planned | Market/reference observations, dated valuation, freshness, and source provenance | Accepted schema/provider boundary ADR if cross-cutting |
+| M011 | Accepted | [Market/reference observations and dated valuation](milestones/M011_market_reference_observations_and_dated_valuation.md) with freshness and source provenance | Nine gates accepted 2026-11-30 and recorded in M011 and ADR-011 |
 | M012 | Planned | Goal, reserve, allocation policy, deterministic performance, and monthly review | Reliable ledger and valuation data |
 | M013 | Planned | Decision journal and governed read models for agent-assisted analysis | Stable deterministic analytical contracts |
 
@@ -136,8 +136,10 @@ explicit tolerance, staleness, correction links, and documented exceptions.
 M010 was verified on 2026-10-31. Migrations 009 and 010, the 1379-test suite, a
 real-Chromium journey over Ledger, Assets, and Reconcile, and a fresh-process
 recovery drill prove it, within the limits its verification record states; it is
-the current verified checkpoint. M011 is the next Planned candidate and has no
-milestone contract yet.
+the current verified checkpoint. [M011 market/reference observations and dated
+valuation](milestones/M011_market_reference_observations_and_dated_valuation.md)
+was accepted on 2026-11-30 after the human owners approved all nine gates
+without amendment. Implementation is pending.
 
 No later roadmap item should be implemented merely because it appears in this
 file.
@@ -227,7 +229,7 @@ milestone becomes Accepted:
 | Physical-gold gross/piece movement, selected physical lots, custody transfer, making-charge treatment, realized cost, correction, and asset-family guard isolation | M009 | Resolved by all twenty accepted M009 decisions and ADR-010 on 2026-09-14; predecessor gate closed by M008 verification on 2026-09-15 |
 | Search filter/cursor semantics, derived current/as-of inventory, evidence attachment retention, reconciliation tolerance/staleness/resolution, privacy, and recovery boundary | M010 | Resolved by all twenty-two accepted M010 decisions on 2026-10-02; no new ADR required at acceptance |
 | Remote or home-server access, authentication, authorization, and transport security | after M006 | New milestone and ADR; ADR-008 keeps normal operation loopback-only |
-| Market/reference data schema and provider contracts | M011 | ADR when a provider-independent boundary is accepted |
+| Market/reference observation schema, dated valuation, and provider boundary | M011 | Resolved by the nine accepted M011 gates and [ADR-011](decisions/ADR-011-provider-neutral-market-reference-observations.md) on 2026-11-30 |
 | Partial lot-cost apportionment, Unknown completeness, currency grouping, and correction behavior | M008/M009/M012 | Resolved by ADR-009, accepted 2026-09-12; ADR-010 extends the accepted cumulative method to physical gold, while broader analytics remain deferred to M012 |
 | Agent read-contract and human approval boundary | M013 | ADR |
 
