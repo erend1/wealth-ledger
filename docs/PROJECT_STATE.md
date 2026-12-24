@@ -141,6 +141,12 @@ states two limits: keyboard operation of the remaining Ledger, Assets, and
 Reconcile steps is inferred from native controls, and narrow-viewport overflow
 was measured once rather than guarded by a committed test.
 
+[`M011: Market/Reference Observations and Dated Valuation`](milestones/M011_market_reference_observations_and_dated_valuation.md)
+was accepted on 2026-11-30 after the human owners approved all nine gates
+without amendment. [ADR-011](decisions/ADR-011-provider-neutral-market-reference-observations.md)
+records the accepted schema and provider boundary. M011 went In Progress on
+2026-12-24 under GitHub parent issue #49.
+
 ## Migrations
 
 - Initial migration: `20260824074930_001_CoreLedger`.
@@ -156,11 +162,9 @@ was measured once rather than guarded by a committed test.
 
 ## Next delivery candidate
 
-M010 remains the current Verified checkpoint. The human owners accepted all
-nine [M011 gates](milestones/M011_market_reference_observations_and_dated_valuation.md)
-without amendment on 2026-11-30. [ADR-011](decisions/ADR-011-provider-neutral-market-reference-observations.md)
-records the accepted schema and provider boundary. M011 is the next delivery
-candidate in `ROADMAP.md` and implementation is pending.
+M010 remains the current Verified checkpoint. M011 is the sole In Progress
+milestone. Issue #50 is the first implementation slice and can begin after
+the M011 start record merges to `main`.
 
 Every ROADMAP real-data readiness clause is now verified for synthetic data.
 Relying on WealthLedger for real household data remains the owner's decision,

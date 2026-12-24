@@ -1,19 +1,24 @@
 # M011: Market/Reference Observations and Dated Valuation
 
-Status: Accepted
+Status: In Progress
 
 Owner: Human and agent
 
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-24
 
 Accepted: 2026-11-30
 
-## Acceptance record
+Implementation started: 2026-12-24
+
+## Acceptance record and implementation gate
 
 The human owners approved all nine recommended gates as written on 2026-11-30.
 [ADR-011](../decisions/ADR-011-provider-neutral-market-reference-observations.md)
-records the accepted observation schema and provider boundary. M011 is ready
-for a separate implementation session. M010 is the current verified checkpoint.
+records the accepted observation schema and provider boundary. M010 is the
+current verified checkpoint.
+
+GitHub parent issue #49 tracks implementation. All four child issues (#50–#53)
+were open at the start. Begin #50 after this start record merges to `main`.
 
 ## User outcome
 
