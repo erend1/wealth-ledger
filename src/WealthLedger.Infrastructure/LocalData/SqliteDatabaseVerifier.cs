@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Application.LocalData;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Positions;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Infrastructure.Persistence;
@@ -18,6 +20,8 @@ internal sealed class SqliteDatabaseVerifier
         "20260827072019_002_CommandReceipt";
     internal const string WorkspaceIdentityMigration =
         "20260903075104_005_WorkspaceIdentity";
+    private const string MarketObservationMigration =
+        "20261225065940_011_MarketObservationPersistence";
 
     private static readonly IReadOnlyDictionary<string, string[]>
         RepresentativeTablesByIntroducingMigration =
@@ -31,7 +35,12 @@ internal sealed class SqliteDatabaseVerifier
                     "LotEntryAllocation"
                 ],
                 [CommandReceiptMigration] = ["CommandReceipt"],
-                [WorkspaceIdentityMigration] = ["WorkspaceIdentity"]
+                [WorkspaceIdentityMigration] = ["WorkspaceIdentity"],
+                [MarketObservationMigration] =
+                [
+                    "MarketObservation",
+                    "MarketObservationCommandReceipt"
+                ]
             };
 
     internal async Task<LocalDataOperationResult<SqliteDatabaseVerification>>
@@ -138,6 +147,17 @@ internal sealed class SqliteDatabaseVerifier
                     context,
                     cancellationToken);
 
+            if (appliedMigrations.Contains(
+                    MarketObservationMigration,
+                    StringComparer.Ordinal))
+            {
+                representativeFingerprint =
+                    await AddRepresentativeMarketObservationAsync(
+                        context,
+                        representativeFingerprint,
+                        cancellationToken);
+            }
+
             return LocalDataOperationResult<SqliteDatabaseVerification>.Success(
                 new SqliteDatabaseVerification(
                     Path.GetFullPath(databasePath),
@@ -160,6 +180,14 @@ internal sealed class SqliteDatabaseVerifier
             return LocalDataOperationResult<SqliteDatabaseVerification>.Failed(
                 LocalDataFailureCategory.IntegrityFailure,
                 "The database is corrupt or is not a supported SQLite file.");
+        }
+        catch (Exception exception)
+            when (exception is MarketObservationException
+                  or MarketObservationPersistenceException)
+        {
+            return LocalDataOperationResult<SqliteDatabaseVerification>.Failed(
+                LocalDataFailureCategory.IntegrityFailure,
+                "A stored market observation could not be read back.");
         }
         catch (Exception exception)
             when (exception is SqliteException
@@ -383,6 +411,66 @@ internal sealed class SqliteDatabaseVerifier
             detail.LotAllocations.Count,
             position.Quantity.RawE8,
             position.SourceEntryCount);
+
+        return Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+    }
+
+    /*
+     * Observations are independent of the ledger, so they are read back even
+     * when no transaction is posted. Without observations the fingerprint
+     * stays as it is.
+     */
+    private static async Task<string> AddRepresentativeMarketObservationAsync(
+        WealthLedgerDbContext context,
+        string ledgerFingerprint,
+        CancellationToken cancellationToken)
+    {
+        var representative = await context.MarketObservations
+            .AsNoTracking()
+            .OrderBy(row => row.HouseholdId)
+            .ThenBy(row => row.SeriesKey)
+            .ThenByDescending(row => row.EffectiveDate)
+            .ThenByDescending(row => row.RecordedAtUtc)
+            .ThenByDescending(row => row.Id)
+            .Select(row => new { row.HouseholdId, row.Id })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (representative is null)
+        {
+            return ledgerFingerprint;
+        }
+
+        var readStore = new EfCoreMarketObservationReadStore(context);
+        var revision = await new GetMarketObservationUseCase(readStore)
+            .ExecuteAsync(
+                new GetMarketObservationQuery(
+                    representative.HouseholdId,
+                    representative.Id),
+                cancellationToken);
+        var observation = revision.Observation;
+        var history = await new ListMarketObservationHistoryUseCase(readStore)
+            .ExecuteAsync(
+                new ListMarketObservationHistoryQuery(
+                    observation.HouseholdId,
+                    new MarketSeriesInput(
+                        observation.Series.Kind,
+                        observation.Series.AssetId,
+                        observation.Series.ForeignCurrency?.Value)),
+                cancellationToken);
+        var canonical = string.Join(
+            '|',
+            ledgerFingerprint,
+            observation.Id.ToString("D"),
+            observation.RevisionKind,
+            observation.EffectiveDate.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture),
+            observation.Quote?.Price?.RawE8,
+            observation.Quote?.Bid?.RawE8,
+            observation.Quote?.Ask?.RawE8,
+            revision.SuccessorId?.ToString("D"),
+            history.Items.Count);
 
         return Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));

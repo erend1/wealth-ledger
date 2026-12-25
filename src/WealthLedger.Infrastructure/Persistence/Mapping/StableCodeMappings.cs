@@ -3,6 +3,7 @@ using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.Lots;
+using WealthLedger.Domain.MarketReference;
 using WealthLedger.Domain.Portfolios;
 using WealthLedger.Domain.Reconciliation;
 
@@ -83,6 +84,22 @@ internal static class StableCodeMappings
         ReconciliationResolutionKindConverter = new(
             value => ReconciliationResolutionKindToCode(value),
             value => ReconciliationResolutionKindFromCode(value));
+
+    internal static readonly ValueConverter<MarketSeriesKind, string> MarketSeriesKindConverter = new(
+        value => MarketSeriesKindToCode(value),
+        value => MarketSeriesKindFromCode(value));
+
+    internal static readonly ValueConverter<MarketQuoteUnit, string> MarketQuoteUnitConverter = new(
+        value => MarketQuoteUnitToCode(value),
+        value => MarketQuoteUnitFromCode(value));
+
+    internal static readonly ValueConverter<MarketRevisionKind, string> MarketRevisionKindConverter = new(
+        value => MarketRevisionKindToCode(value),
+        value => MarketRevisionKindFromCode(value));
+
+    internal static readonly ValueConverter<MarketCaptureMethod, string> MarketCaptureMethodConverter = new(
+        value => MarketCaptureMethodToCode(value),
+        value => MarketCaptureMethodFromCode(value));
 
     internal static string AssetTypeToCode(AssetType value)
         => value switch
@@ -500,6 +517,78 @@ internal static class StableCodeMappings
             "CORRECTED_BY_TRANSACTION" => ReconciliationResolutionKind.CorrectedByTransaction,
             "DOCUMENTED_EXCEPTION" => ReconciliationResolutionKind.DocumentedException,
             _ => ThrowUnknownCode<ReconciliationResolutionKind>(value)
+        };
+
+    internal static string MarketSeriesKindToCode(MarketSeriesKind value)
+        => value switch
+        {
+            MarketSeriesKind.FundNav => "FUND_NAV",
+            MarketSeriesKind.EquityClose => "EQUITY_CLOSE",
+            MarketSeriesKind.FxRate => "FX_RATE",
+            MarketSeriesKind.PhysicalGoldBidAsk => "PHYSICAL_GOLD_BID_ASK",
+            _ => ThrowUnknownValue<MarketSeriesKind, string>(value)
+        };
+
+    internal static MarketSeriesKind MarketSeriesKindFromCode(string value)
+        => value switch
+        {
+            "FUND_NAV" => MarketSeriesKind.FundNav,
+            "EQUITY_CLOSE" => MarketSeriesKind.EquityClose,
+            "FX_RATE" => MarketSeriesKind.FxRate,
+            "PHYSICAL_GOLD_BID_ASK" => MarketSeriesKind.PhysicalGoldBidAsk,
+            _ => ThrowUnknownCode<MarketSeriesKind>(value)
+        };
+
+    internal static string MarketQuoteUnitToCode(MarketQuoteUnit value)
+        => value switch
+        {
+            MarketQuoteUnit.FundUnit => "FUND_UNIT",
+            MarketQuoteUnit.Share => "SHARE",
+            MarketQuoteUnit.ForeignCurrencyUnit => "FOREIGN_CURRENCY_UNIT",
+            MarketQuoteUnit.FineGram => "FINE_GRAM",
+            _ => ThrowUnknownValue<MarketQuoteUnit, string>(value)
+        };
+
+    internal static MarketQuoteUnit MarketQuoteUnitFromCode(string value)
+        => value switch
+        {
+            "FUND_UNIT" => MarketQuoteUnit.FundUnit,
+            "SHARE" => MarketQuoteUnit.Share,
+            "FOREIGN_CURRENCY_UNIT" => MarketQuoteUnit.ForeignCurrencyUnit,
+            "FINE_GRAM" => MarketQuoteUnit.FineGram,
+            _ => ThrowUnknownCode<MarketQuoteUnit>(value)
+        };
+
+    internal static string MarketRevisionKindToCode(MarketRevisionKind value)
+        => value switch
+        {
+            MarketRevisionKind.Initial => "INITIAL",
+            MarketRevisionKind.Replacement => "REPLACEMENT",
+            MarketRevisionKind.Withdrawal => "WITHDRAWAL",
+            _ => ThrowUnknownValue<MarketRevisionKind, string>(value)
+        };
+
+    internal static MarketRevisionKind MarketRevisionKindFromCode(string value)
+        => value switch
+        {
+            "INITIAL" => MarketRevisionKind.Initial,
+            "REPLACEMENT" => MarketRevisionKind.Replacement,
+            "WITHDRAWAL" => MarketRevisionKind.Withdrawal,
+            _ => ThrowUnknownCode<MarketRevisionKind>(value)
+        };
+
+    internal static string MarketCaptureMethodToCode(MarketCaptureMethod value)
+        => value switch
+        {
+            MarketCaptureMethod.Manual => "MANUAL",
+            _ => ThrowUnknownValue<MarketCaptureMethod, string>(value)
+        };
+
+    internal static MarketCaptureMethod MarketCaptureMethodFromCode(string value)
+        => value switch
+        {
+            "MANUAL" => MarketCaptureMethod.Manual,
+            _ => ThrowUnknownCode<MarketCaptureMethod>(value)
         };
 
     private static TResult ThrowUnknownValue<TValue, TResult>(TValue value)

@@ -1,6 +1,7 @@
 # WealthLedger Database Design
 
-Status: Canonical implemented persistence design through M010
+Status: Canonical implemented persistence design through M010, plus the M011
+market observation region
 
 Target: EF Core with SQLite
 
@@ -15,8 +16,9 @@ Migrations:
 - `20260915082550_008_PhysicalGoldLifecycle`
 - `20261028065838_009_EvidencePersistence`
 - `20261028082512_010_ReconciliationPersistence`
+- `20261225065940_011_MarketObservationPersistence`
 
-Last distilled: 2026-10-30
+Last distilled: 2026-12-25
 
 ## Design goals
 
@@ -26,7 +28,7 @@ Last distilled: 2026-10-30
 - Store exact financial representations.
 - Keep positions and analytics derivable.
 - Support funds, equities, cash/currency, and physical gold without separate transaction systems.
-- Leave later asset detail, market data, goals, policies, reconciliation, and analysis regions additive.
+- Leave later asset detail, goals, policies, reconciliation, and analysis regions additive.
 
 ## SQLite representation standards
 
@@ -355,7 +357,11 @@ At minimum, explicit converters/checks are required for:
 - Evidence attachment MediaTypeCode;
 - Reconciliation run MethodCode;
 - Reconciliation item ComparisonStatusCode;
-- Reconciliation item ResolutionCode.
+- Reconciliation item ResolutionCode;
+- Market observation SeriesKindCode;
+- Market observation RevisionKindCode;
+- Market observation QuoteUnitCode;
+- Market observation CaptureMethodCode.
 
 Adding or renaming a code is a migration/API compatibility decision. Never depend on enum numeric values or default ToString behavior without an explicit, tested mapping.
 
@@ -518,7 +524,10 @@ Beyond PK/unique indexes, evaluate query-driven indexes for:
 - LotEntryAllocation by TransactionEntryId;
 - EvidenceRecord by HouseholdId, EffectiveDate descending, CreatedAtUtc
   descending, and Id descending for the M010 evidence list and its cursor;
-- EvidenceTransactionLink by LedgerTransactionId.
+- EvidenceTransactionLink by LedgerTransactionId;
+- MarketObservation by HouseholdId, SeriesKey, EffectiveDate descending,
+  RecordedAtUtc descending, and Id descending for the series history, its
+  cursor and as-of selection.
 
 Add indexes in response to actual first-slice queries and query plans. Avoid speculative indexing of deferred tables.
 
@@ -569,7 +578,6 @@ existing indexes: no full table scan and no automatic index.
 
 Not part of 001_CoreLedger:
 
-- market quotes and historical reference data;
 - asset-family detail tables beyond the implemented physical-gold
   lot/allocation/trade details;
 - goals and allocation policies;
@@ -852,3 +860,85 @@ the same result after each apply. A process-level drill backs up, verifies and s
 database whose evidence, retained file, observations, run and resolution were
 recorded through the HTTP API, and a fresh host over the staged copy serves
 every M010 read route exactly as the live host did.
+
+## Market observation persistence (migration 011)
+
+`011_MarketObservationPersistence` adds manual market observations in their own
+region beside the ledger (ADR-011). No observation command writes a ledger,
+evidence or reconciliation row, and no ledger table refers to an observation.
+
+| Table | Purpose |
+|---|---|
+| `MarketObservation` | One immutable revision per row: `HouseholdId`, `SeriesKey`, `SeriesKindCode` with `AssetId` or `ForeignCurrencyCode`, `EffectiveDate`, `RevisionKindCode`, `PredecessorId`, `Reason`, the quote (`QuoteUnitCode`, `QuoteCurrencyCode`, and `PriceE8` or `BidE8` with `AskE8`), its provenance (`CaptureMethodCode`, `SourceCode`, `SourceLabel`, `SourceReference`, `SourceObservedAtUtc`), and `RecordedAtUtc`. |
+| `MarketObservationCommandReceipt` | One ADR-006 receipt per successful command, keyed by `HouseholdId`, `OperationCode` and `IdempotencyKey`, with the versioned fingerprint, `ResultObservationId` and `CreatedAtUtc`. |
+
+Each series has one convention:
+
+| `SeriesKindCode` | `SeriesKey` | `QuoteUnitCode` | Quote currency | Values |
+|---|---|---|---|---|
+| `FUND_NAV` | `FUND_NAV:<asset id>` | `FUND_UNIT` | asset base currency | `PriceE8` |
+| `EQUITY_CLOSE` | `EQUITY_CLOSE:<asset id>` | `SHARE` | asset base currency | `PriceE8` |
+| `FX_RATE` | `FX_RATE:<currency>` | `FOREIGN_CURRENCY_UNIT` | household base currency | `PriceE8` for one foreign unit |
+| `PHYSICAL_GOLD_BID_ASK` | `PHYSICAL_GOLD_BID_ASK` | `FINE_GRAM` | household base currency | `BidE8` and `AskE8` |
+
+`SeriesKey` is never null. SQLite unique indexes treat nulls as distinct, so a
+key over the nullable asset and currency columns would admit two gold roots for
+one date. A check ties the key to the columns it is built from.
+
+`RevisionKindCode` is `INITIAL`, `REPLACEMENT` or `WITHDRAWAL`, and
+`CaptureMethodCode` is `MANUAL`. `OperationCode` is
+`RECORD_MARKET_OBSERVATION` or `REVISE_MARKET_OBSERVATION`; replacement and
+withdrawal share the second, so one key cannot stand for both.
+
+A household, series and effective date form one slot. Its first revision is the
+root, and every later revision names the current one as its predecessor. A
+withdrawal stores no quote or source, and a later replacement restores the
+slot. Whether a revision is current is a query result, not a column.
+
+Database protections:
+
+- every foreign key is restrictive;
+- `UX_MarketObservation_Root` admits one root per slot, and
+  `UX_MarketObservation_Predecessor` admits one successor per revision, so a
+  chain cannot branch;
+- checks enforce the series, revision, quote and source shape of each row,
+  integer storage, positive values, `BidE8 <= AskE8`, the source text limits, a
+  real calendar date, UTC instants, and a source instant no later than
+  `RecordedAtUtc`;
+- `TR_MarketObservation_ValidateInsert` requires the asset type, unit and quote
+  currency of the series, keeps a predecessor inside the same slot, refuses a
+  withdrawal of a withdrawal, and raises `WL_M011_OBSERVATION_SLOT_OCCUPIED` or
+  `WL_M011_OBSERVATION_NOT_CURRENT` when another writer came first;
+- `TR_MarketObservationCommandReceipt_ValidateInsert` requires a receipt to
+  name a revision of its own household, instant and operation, and
+  `UX_MarketObservationCommandReceipt_ResultObservation` admits one receipt per
+  revision; and
+- update and delete triggers on both tables raise
+  `WL_M011_OBSERVATION_IMMUTABLE`. The insert triggers also refuse an existing
+  identity, because `INSERT OR REPLACE` removes a row without firing a delete
+  trigger.
+
+Trust boundaries the database cannot carry: the Application refuses an
+effective date after the host operating date and a source instant after the
+server clock, and it normalizes text. As in every older insert-only table,
+direct SQL that names an existing `rowid` in `INSERT OR REPLACE` can still
+remove a row that nothing references. History order inside one date follows the
+recorded clock; the predecessor chain, not that order, decides which revision
+is current.
+
+The series history, its cursor page and the eligible as-of selection read
+`IX_MarketObservation_Series_Effective_Recorded_Id` without a scan or a
+temporary sort. Revision detail reads the primary key, and successors read
+`UX_MarketObservation_Predecessor`.
+
+Where migration 011 is applied, the database verifier reads one representative
+observation and its series history through the Application use cases, also when
+the ledger is empty. A stored revision outside the Domain shape fails
+verification.
+
+The migration creates no observation for existing history. Down drops the six
+triggers and two tables, with any observations in them, and restores the exact
+migration-010 schema. Real-SQLite tests cover every quote shape, direct-SQL
+guards, rollback, same-key and different-key races, query plans, verification
+of 010 and 011 databases, backup, verify and stage readback, and
+010 -> 011 -> 010 -> 011.

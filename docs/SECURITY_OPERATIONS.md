@@ -227,6 +227,28 @@ name, digest, retry key or SQL. A real-SQLite test also proves that migrations
 changing any pre-M010 schema object, ledger row or derivation, and that the
 M009 physical-gold piece guard still refuses throughout.
 
+## M011 market observation storage boundary
+
+M011 adds manual market observations as Application use cases with SQLite
+storage. No HTTP route or page exposes them yet, and nothing contacts a market
+data provider.
+
+- Observations and their retry receipts live in the same SQLite file as the
+  ledger, so the `.wlbackup` package carries them. A real-SQLite test proves
+  that create, verify and stage keep every revision, and that a retry against
+  the staged copy finds its original receipt. Packages stay plaintext.
+- Both tables are insert-only in SQLite. A correction or withdrawal is a new
+  revision; there is no delete workflow.
+- Database verification reads a representative observation wherever migration
+  011 is applied, also when the ledger is empty, and fails closed on a stored
+  revision it cannot read.
+- Source labels, references and reasons are operator text and can contain
+  private material. Observation errors carry stable codes and messages that
+  never echo them or a quote, and commands and read models hide their content
+  from `ToString()`.
+- Observation commands write no ledger, evidence or reconciliation row. A
+  real-SQLite test compares every other table before and after each command.
+
 ## Remaining operational boundaries
 
 The application does not implement application-managed encryption, authentication,

@@ -307,18 +307,41 @@ observations.
 
 ## Market and reference observations
 
+M011 captures quotes manually. Each observation belongs to one series:
+
+| Series | Quote | Unit and currency |
+|---|---|---|
+| Fund NAV | one price | the asset's base currency per fund unit |
+| Equity close | one price | the asset's base currency per share |
+| FX rate | one price | household base currency for one unit of the foreign currency |
+| Physical gold | bid and ask together | household base currency per fine gram |
+
 Capture:
 
-- instrument or asset;
-- observation timestamp and effective business date;
-- bid, ask, close, net asset value, exchange rate, or other explicit quote type;
-- value, unit, and quote currency;
-- source/provider;
-- whether the value was manual, imported, or provider-supplied;
-- freshness and quality metadata;
-- correction or supersession relationship when a source revises data.
+- the household and the series: the asset, the foreign currency, or gold;
+- the effective business date, which is required and cannot be after the host's
+  operating date;
+- the quote with its explicit unit and currency. Values are positive, and a bid
+  is not above its ask. Record an FX rate in the stated direction only; do not
+  enter an inverse or a cross rate;
+- the source code (1-64 uppercase ASCII letters, digits, `-` or `_`), the
+  source label (1-120 characters), and an optional reference (up to 128); and
+- the source's own observation instant, only when the source states one. Leave
+  it empty for a date-only source; never invent a time.
 
-Do not overwrite a historical quote merely because a newer quote exists.
+The server records the capture method (`MANUAL`) and its own UTC time.
+
+A household, series and effective date hold one observation. To correct it,
+replace its current revision with a reason (1-256 characters). To retract it
+without a substitute, withdraw it with a reason; a later replacement can
+restore it. Every earlier revision stays readable. Do not overwrite a
+historical quote merely because a newer quote exists.
+
+Keep account numbers, credentials and other private material out of the source
+label, reference and reason.
+
+Imported and provider-supplied quotes, and freshness or quality metadata, are
+not captured yet.
 
 ## Goal and policy facts
 
