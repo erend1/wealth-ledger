@@ -340,8 +340,39 @@ historical quote merely because a newer quote exists.
 Keep account numbers, credentials and other private material out of the source
 label, reference and reason.
 
-Imported and provider-supplied quotes, and freshness or quality metadata, are
-not captured yet.
+Imported and provider-supplied quotes, and quality metadata, are not captured
+yet. Freshness is derived for each valuation and never stored.
+
+### How a dated valuation uses observations
+
+A valuation names one date, which cannot be after the host's operating date. It
+counts Posted effects with an execution date on or before that date.
+
+For each series it needs, it selects the current revision with the latest
+effective date on or before the valuation date. A withdrawn date is skipped, so
+an earlier one can be selected. The price and the FX rate of one holding are
+selected separately and can have different dates.
+
+Age is the valuation date minus the effective date, in calendar days:
+
+| Age | Freshness | Effect |
+|---|---|---|
+| 0-7 days | `Fresh` | the line can have an amount |
+| 8 days or more | `Stale` | the observation and its age are shown, without an amount |
+
+Weekends and market holidays are not treated differently.
+
+- A holding in the household base currency needs no FX rate, and base cash needs
+  no observation at all. Everything else in a foreign currency needs the direct
+  rate.
+- Physical gold is valued at the bid per fine gram. The ask is kept for
+  inspection. The result is an indicative mark without sale costs or
+  product premiums.
+- A missing or stale observation is never replaced by an acquisition cost, a
+  trade price, a reconciliation observation, an inverse rate, or a cross rate.
+- A result can change when it is repeated: a backfill, a correction, a
+  withdrawal, or a newly Posted effect with an earlier date can all apply to the
+  same valuation date.
 
 ## Goal and policy facts
 

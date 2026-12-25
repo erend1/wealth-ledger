@@ -45,7 +45,7 @@ public sealed class DeriveDatedValuationUseCaseTests
             .Enter(CorePortfolioId, Fund, AsOf.AddDays(1), 100 * Unit)
             .Observe(Nav(AsOf, 2 * Unit));
 
-        Assert.Equal(1_000, (await history.ValueAsync(AsOf.AddDays(-1), Nav(Start, Unit))).TotalMinorUnits);
+        Assert.Equal(1_000, (await history.ValueAsync(AsOf.AddDays(-1), Nav(AsOf.AddDays(-1), Unit))).TotalMinorUnits);
         Assert.Equal(3_000, (await history.ValueAsync(AsOf)).TotalMinorUnits);
         Assert.Equal(23_000, (await history.ValueAsync(AsOf.AddDays(1))).TotalMinorUnits);
     }
