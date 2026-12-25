@@ -19,6 +19,11 @@ Acceptance needs both of these:
 - issue #51 merged, because M012 builds on the real M011 valuation contract.
   This document must be compared with that source again before acceptance.
 
+Implementation starts later than acceptance may. On 2026-12-25 the owner decided
+that M014, the installable Windows app (parent issue #91), is delivered after M011
+and before M012. M012 can therefore start only after M014 is Verified. M014 has no
+contract yet, so compare this document with its verified result before the start.
+
 Two proposed ADRs belong to this contract:
 [ADR-012](../decisions/ADR-012-versioned-household-intent.md) and
 [ADR-013](../decisions/ADR-013-gain-attribution-and-return.md).
@@ -1002,9 +1007,9 @@ Post/Redirect/Get, page-issued retry keys and `no-store`.
 
 ## Persistence impact
 
-Three additive migrations after the last M011 migration: goals (#64), policy (#65)
-and reviews (#71). Their numbers depend on how many migrations M011 adds. All tables
-are **new**, and their names are proposals.
+Three additive migrations after the last one on `main` when M012 starts: goals (#64),
+policy (#65) and reviews (#71). Their numbers depend on what M011 and M014 add. All
+tables are **new**, and their names are proposals.
 
 | Migration | Tables |
 |---|---|
@@ -1086,7 +1091,7 @@ are **new**, and their names are proposals.
     fails, and shows no return percentage. (#74)
 23. All M012 commands leave ledger, lot, evidence, reconciliation and observation rows
     unchanged, and the M002-M011 contract tests pass. (#75)
-24. A database at the last M011 migration upgrades, goes back and forward again, and
+24. A database at the last migration before M012 upgrades, goes back and forward again, and
     keeps its schema objects, rows and derivations. A verified backup restores to an
     isolated target, and a fresh process returns the same goals, policies, analytics
     and reviews. (#75)
@@ -1225,6 +1230,9 @@ One PR per child issue, in this order. #69 can be left out.
   separate from data loading and a snapshot that other reads can join. The #51
   branch provided both when it was read on 2026-12-25, but it was unmerged and can
   still change.
+- **M014 comes first.** It plans an upgrade of the database from inside the app (#95).
+  If that ships, installed households reach the three M012 migrations through it, so
+  #75 must also verify that path. M014 can also change navigation and startup.
 - **Speed.** Today runs a valuation per load, a review detail derives two dates, and a
   time-weighted return can value 400 dates. None of this is measured. #69 measures the
   largest case, and the 400-date limit can be lowered.

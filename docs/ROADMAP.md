@@ -50,7 +50,7 @@ Statuses used here:
 | M009 | Verified | [Complete physical-gold lifecycle](milestones/M009_complete_physical_gold_lifecycle.md), including exact gross weight, fineness, pieces, making-charge treatment, selected-lot sale, custody transfer, and correction | All twenty decisions and ADR-010 accepted 2026-09-14; migration 008, 930-test suite, browser, and recovery evidence verified 2026-09-16 |
 | M010 | Verified | [Searchable inventory, evidence, and reconciliation](milestones/M010_searchable_inventory_evidence_reconciliation.md) with broad ledger search, derived current/as-of positions and lot custody, retained evidence, and deterministic dated reconciliation | All twenty-two decisions accepted 2026-10-02; migrations 009 and 010, 1379-test suite, browser, and recovery evidence verified 2026-10-31 |
 | M011 | In Progress | [Market/reference observations and dated valuation](milestones/M011_market_reference_observations_and_dated_valuation.md) with freshness and source provenance | Nine gates accepted 2026-11-30 in M011 and ADR-011. Implementation started 2026-12-24 under #49 |
-| M012 | Proposed | [Goals, allocation policy, performance, and monthly review](milestones/M012_goals_allocation_policy_and_performance_review.md): versioned intent, deterministic comparison, gain and return, and completed reviews | Thirty-eight open gates proposed 2026-12-25 with ADR-012 and ADR-013. Acceptance waits for the M011 valuation contract (#51); start waits for M011 Verified |
+| M012 | Proposed | [Goals, allocation policy, performance, and monthly review](milestones/M012_goals_allocation_policy_and_performance_review.md): versioned intent, deterministic comparison, gain and return, and completed reviews | Thirty-eight open gates proposed 2026-12-25 with ADR-012 and ADR-013. Acceptance waits for the M011 valuation contract (#51); start waits for M014 Verified |
 | M013 | Planned | Decision journal and governed read models for agent-assisted analysis | Stable deterministic analytical contracts |
 
 Milestone identifiers express delivery order, not database migration numbers.
@@ -146,8 +146,9 @@ issue #49.
 review](milestones/M012_goals_allocation_policy_and_performance_review.md) was
 proposed on 2026-12-25 under GitHub issue #63. All thirty-eight gates and the two
 proposed ADRs are open, and nothing in it may be implemented. Acceptance waits
-until the M011 valuation contract is on `main`, and the milestone can start only
-after M011 is Verified.
+until the M011 valuation contract is on `main`. The milestone can start only after
+M014, the installable Windows app (parent issue #91), is Verified: on 2026-12-25 the
+owner placed M014 after M011 and before M012.
 
 No later roadmap item should be implemented merely because it appears in this
 file.
