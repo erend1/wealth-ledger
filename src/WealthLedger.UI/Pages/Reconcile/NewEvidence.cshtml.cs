@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using WealthLedger.Application.Common;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Application.LocalData;
