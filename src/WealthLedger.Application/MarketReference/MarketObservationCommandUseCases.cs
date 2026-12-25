@@ -206,7 +206,8 @@ public sealed class WithdrawMarketObservationUseCase
 /// </summary>
 /// <remarks>
 /// The receipt is looked up before any clock or current-state check, so an
-/// equivalent retry returns its original revision after later revisions.
+/// equivalent retry returns its original revision after later revisions. It is
+/// looked up again before a stale expected revision is refused.
 /// </remarks>
 internal sealed class MarketObservationCommandExecutor
 {
@@ -251,7 +252,28 @@ internal sealed class MarketObservationCommandExecutor
             return ResolveReceipt(scope, command, existing);
         }
 
-        var observation = await validateAndCreate(_timeProvider.GetUtcNow());
+        MarketObservation observation;
+
+        try
+        {
+            observation = await validateAndCreate(_timeProvider.GetUtcNow());
+        }
+        catch (MarketObservationException exception)
+            when (exception.ErrorCode == MarketObservationErrorCodes.RevisionNotCurrent)
+        {
+            // An equivalent writer may have committed after the first lookup.
+            // The expected revision is then followed by this command's own
+            // result, which must be replayed and not refused.
+            var concurrent = await _store.FindReceiptAsync(scope, cancellationToken);
+
+            if (concurrent is null)
+            {
+                throw;
+            }
+
+            return ResolveReceipt(scope, command, concurrent);
+        }
+
         var receipt = new MarketObservationReceipt(
             scope,
             MarketObservationCommandFingerprint.ComputeCurrent(command),

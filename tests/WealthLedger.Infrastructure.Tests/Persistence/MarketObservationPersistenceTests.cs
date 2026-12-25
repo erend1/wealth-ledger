@@ -274,6 +274,43 @@ public sealed class MarketObservationPersistenceTests
             database, outcomes, sameKey, MarketObservationErrorCodes.RevisionNotCurrent, expectedRevisions: 2);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RevisionCommittedBySameKeyBetweenLookupAndRead_IsReplayed(bool replace)
+    {
+        await using var database = await SqliteTestDatabase.CreateAsync();
+        await SeedAsync(database.CreateContext);
+        var root = await RecordAsync(database.CreateContext, "root", RecordCommand(Fx));
+        var winner = Guid.Empty;
+
+        Task<MarketObservationCommandResult> ExecuteAsync(
+            IMarketObservationStore store,
+            IMarketObservationReadStore reads)
+            => replace
+                ? new ReplaceMarketObservationUseCase(store, reads, Clock())
+                    .ExecuteAsync("race", ReplaceCommand(root, Fx))
+                : new WithdrawMarketObservationUseCase(store, reads, Clock())
+                    .ExecuteAsync("race", WithdrawCommand(root));
+
+        await using var context = database.CreateContext();
+        var late = await ExecuteAsync(
+            new EfCoreMarketObservationStore(context),
+            new InterleavingReadStore(
+                new EfCoreMarketObservationReadStore(context),
+                async () =>
+                {
+                    await using var other = database.CreateContext();
+                    winner = (await ExecuteAsync(
+                        new EfCoreMarketObservationStore(other),
+                        new EfCoreMarketObservationReadStore(other))).ObservationId;
+                }));
+
+        Assert.Equal(winner, late.ObservationId);
+        Assert.Equal(2L, await CountAsync(database, "MarketObservation"));
+        Assert.Equal(2L, await CountAsync(database, "MarketObservationCommandReceipt"));
+    }
+
     [Fact]
     public async Task EveryCommand_LeavesLedgerEvidenceAndReconciliationRowsUnchanged()
     {
@@ -379,6 +416,39 @@ public sealed class MarketObservationPersistenceTests
 
         Assert.Equal(expectedRevisions, await CountAsync(database, "MarketObservation"));
         Assert.Equal(expectedRevisions, await CountAsync(database, "MarketObservationCommandReceipt"));
+    }
+
+    /// <summary>
+    /// Lets another writer commit after this request's receipt lookup and
+    /// before it reads the expected revision.
+    /// </summary>
+    private sealed class InterleavingReadStore(
+        IMarketObservationReadStore inner,
+        Func<Task> beforeFind)
+        : IMarketObservationReadStore
+    {
+        public Task<MarketSeriesReferences> FindSeriesReferencesAsync(
+            Guid householdId,
+            MarketSeries series,
+            CancellationToken cancellationToken = default)
+            => inner.FindSeriesReferencesAsync(householdId, series, cancellationToken);
+
+        public async Task<MarketObservationRevision?> FindAsync(
+            Guid householdId,
+            Guid observationId,
+            CancellationToken cancellationToken = default)
+        {
+            await beforeFind();
+            return await inner.FindAsync(householdId, observationId, cancellationToken);
+        }
+
+        public Task<IReadOnlyList<MarketObservationRevision>> ListHistoryAsync(
+            Guid householdId,
+            MarketSeries series,
+            int take,
+            MarketObservationCursorKey? after,
+            CancellationToken cancellationToken = default)
+            => inner.ListHistoryAsync(householdId, series, take, after, cancellationToken);
     }
 
     private sealed class CommitGate(int writers)

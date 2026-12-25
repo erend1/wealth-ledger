@@ -920,7 +920,9 @@ Database protections:
 
 Trust boundaries the database cannot carry: the Application refuses an
 effective date after the host operating date and a source instant after the
-server clock, and it normalizes text. History order inside one date follows the
+server clock, and it normalizes text. As in every older insert-only table,
+direct SQL that names an existing `rowid` in `INSERT OR REPLACE` can still
+remove a row that nothing references. History order inside one date follows the
 recorded clock; the predecessor chain, not that order, decides which revision
 is current.
 
