@@ -30,7 +30,7 @@ See [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) for the verified checkpoint a
 | [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) | Concise verified repository checkpoint |
 | [docs/UX_MVP.md](docs/UX_MVP.md) | Proposed broader interaction model and its implemented M006-M010 subsets |
 | [docs/DATA_CAPTURE.md](docs/DATA_CAPTURE.md) | Source facts each financial workflow should preserve |
-| [docs/SECURITY_OPERATIONS.md](docs/SECURITY_OPERATIONS.md) | Accepted requirements, implemented M004-M007 operating boundaries, and the M010 evidence boundary |
+| [docs/SECURITY_OPERATIONS.md](docs/SECURITY_OPERATIONS.md) | Accepted security and operations requirements and the implemented operating boundaries |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Canonical database, backup, restore, migration, and recovery guide |
 | [docs/milestones/README.md](docs/milestones/README.md) | Milestone statuses, template, agent prompts, and definition of done |
 | [docs/decisions/README.md](docs/decisions/README.md) | Accepted architectural decisions |
@@ -128,7 +128,7 @@ startup and never promotes itself dynamically:
 An unsafe path, incompatible or migration-required database, failed integrity
 check, partial workspace, or other non-recoverable startup classification shows
 only the sanitized `/blocked` guidance. Use the
-[M004 operations guide](docs/OPERATIONS.md) for status, explicit migration,
+[local data operations guide](docs/OPERATIONS.md) for status, explicit migration,
 backup verification, isolated restore, and recovery; none of those privileged
 actions is reachable through the browser.
 
@@ -139,8 +139,8 @@ remote-access security design.
 
 ### Synthetic screenshots and traces
 
-M006/M007 add no screenshot/export feature and the automated browser suite
-creates no screenshot or trace baseline. If capturing an image or trace for a review,
+The application has no screenshot or export feature, and the automated browser
+suite creates no screenshot or trace baseline. If capturing an image or trace for a review,
 use only an isolated synthetic database and backup directory. Inspect the
 artifact before sharing or committing it, and do not include household/master
 names, notes, references, exact financial values, resolved real paths, cookies,

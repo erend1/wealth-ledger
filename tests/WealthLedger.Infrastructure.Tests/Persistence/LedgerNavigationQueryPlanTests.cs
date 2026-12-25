@@ -1,9 +1,7 @@
-using System.Data.Common;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using WealthLedger.Infrastructure.Persistence;
 using Xunit.Abstractions;
+using static WealthLedger.Infrastructure.Tests.Persistence.QueryPlanCapture;
 
 namespace WealthLedger.Infrastructure.Tests.Persistence;
 
@@ -108,73 +106,16 @@ public sealed class LedgerNavigationQueryPlanTests
     private static async Task<IReadOnlyList<string>>
         ExplainActualLedgerPageQueryAsync(SqliteTestDatabase database)
     {
-        var interceptor = new FirstReaderCommandInterceptor();
-        var options = new DbContextOptionsBuilder<WealthLedgerDbContext>()
-            .UseSqlite(database.ConnectionString)
-            .AddInterceptors(interceptor)
-            .Options;
-
-        await using (var context = new WealthLedgerDbContext(options))
+        var commands = await CaptureAsync(database, async context =>
         {
             _ = await new EfCoreLedgerNavigationReadStore(context)
                 .ListRecentPostedTransactionsAsync(
                     CoreLedgerTestData.HouseholdId,
                     take: 101,
                     after: null);
-        }
+        });
 
-        var captured = Assert.IsType<CapturedCommand>(interceptor.Command);
-        await using var connection = new SqliteConnection(
-            database.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "EXPLAIN QUERY PLAN " + captured.CommandText;
-
-        foreach (var parameter in captured.Parameters)
-        {
-            command.Parameters.AddWithValue(
-                parameter.Name,
-                parameter.Value ?? DBNull.Value);
-        }
-
-        var details = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            details.Add(reader.GetString(3));
-        }
-
-        return details;
-    }
-
-    private sealed record CapturedParameter(string Name, object? Value);
-
-    private sealed record CapturedCommand(
-        string CommandText,
-        IReadOnlyList<CapturedParameter> Parameters);
-
-    private sealed class FirstReaderCommandInterceptor : DbCommandInterceptor
-    {
-        internal CapturedCommand? Command { get; private set; }
-
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default)
-        {
-            Command ??= new CapturedCommand(
-                command.CommandText,
-                command.Parameters
-                    .Cast<DbParameter>()
-                    .Select(
-                        parameter => new CapturedParameter(
-                            parameter.ParameterName,
-                            parameter.Value))
-                    .ToArray());
-            return ValueTask.FromResult(result);
-        }
+        // The first command reads the transaction page.
+        return await ExplainAsync(database, commands[0]);
     }
 }
