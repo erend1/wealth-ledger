@@ -488,8 +488,8 @@ The browser forms never round. A comma or a point separates the fraction;
 grouping, both separators together, exponents and inner spaces are refused. A
 nonzero digit beyond the field's precision (eight places for quantities and
 prices, the currency's minor units for amounts, three for per-mille fineness) is
-refused on that field, however long the input. Trailing fractional zeros are
-ignored.
+refused with a field error, however long the input. Trailing fractional zeros
+are ignored.
 
 Importers must preserve the original source text or evidence reference when a
 rounding or normalization decision could later matter.
