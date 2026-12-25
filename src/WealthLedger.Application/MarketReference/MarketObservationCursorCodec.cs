@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WealthLedger.Application.Common;
 using WealthLedger.Domain.MarketReference;
 
 namespace WealthLedger.Application.MarketReference;
@@ -15,10 +15,6 @@ internal static class MarketObservationCursorCodec
     private const string Resource = "MARKET_OBSERVATION_HISTORY";
     private const int MaximumEncodedLength = 512;
     private const int MaximumDecodedLength = 384;
-
-    private static readonly UTF8Encoding StrictUtf8 = new(
-        encoderShouldEmitUTF8Identifier: false,
-        throwOnInvalidBytes: true);
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -50,10 +46,7 @@ internal static class MarketObservationCursorCodec
                 "The market observation cursor payload exceeded its fixed bound.");
         }
 
-        return Convert.ToBase64String(bytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        return CursorTextEncoding.Encode(bytes);
     }
 
     internal static MarketObservationCursorKey? Decode(
@@ -114,31 +107,23 @@ internal static class MarketObservationCursorCodec
 
     private static CursorPayload ReadPayload(string cursor)
     {
-        if (cursor.Length is 0 or > MaximumEncodedLength
-            || !cursor.All(value => char.IsAsciiLetterOrDigit(value)
-                || value is '-' or '_')
-            || cursor.Length % 4 == 1)
+        if (!CursorTextEncoding.TryDecode(
+                cursor,
+                MaximumEncodedLength,
+                MaximumDecodedLength,
+                out var json))
         {
             throw InvalidCursor();
         }
 
         try
         {
-            var bytes = Convert.FromBase64String(
-                cursor
-                    .Replace('-', '+')
-                    .Replace('_', '/')
-                    .PadRight((cursor.Length + 3) / 4 * 4, '='));
-
             return JsonSerializer.Deserialize<CursorPayload>(
-                       StrictUtf8.GetString(bytes),
+                       json,
                        SerializerOptions)
                    ?? throw InvalidCursor();
         }
-        catch (Exception exception)
-            when (exception is FormatException
-                  or JsonException
-                  or DecoderFallbackException)
+        catch (JsonException)
         {
             throw InvalidCursor();
         }
