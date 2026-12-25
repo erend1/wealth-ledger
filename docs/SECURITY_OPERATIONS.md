@@ -11,10 +11,10 @@ records. Correct Domain logic is insufficient if the live database can be
 committed accidentally, exposed over a network, corrupted during backup, or
 lost with one workstation.
 
-This document defines required outcomes. M004 implements the bounded local-data
-baseline, M006 adds the verified loopback browser boundary, and M007 adds one
-controlled financial write surface inside that boundary. Later requirements
-remain explicit rather than being implied by those milestones. Verified
+This document defines required outcomes. The boundary sections below describe
+what is implemented: a bounded local-data baseline, a loopback browser surface,
+and controlled write workflows on that same loopback host. Later requirements
+remain explicit rather than being implied by those sections. Verified
 repository reality remains in `PROJECT_STATE.md`, and the operator procedure is
 in `OPERATIONS.md`.
 
@@ -56,7 +56,10 @@ denies every undeclared or mode-inappropriate Razor Page:
 | `StorageUninitialized` | `GET /setup`, `GET /setup/storage` | `POST /setup/storage` creates only a missing configured-safe database |
 | `WorkspaceUninitialized` | `GET /setup`, `GET /setup/workspace` | `POST /setup/workspace` performs atomic core setup; the legacy JSON setup route is available only when separately enabled |
 | `InitialBackupRequired` | `GET /setup`, `GET /setup/backup`, `GET /setup/complete` | `POST /setup/backup` creates and verifies one new immutable generation |
-| `Ready` | Today, Ledger, Settings, `/record/opening-balance`, its receipt/reversal pages, and accepted normal JSON routes | Antiforgery-protected M007 opening/reference/reversal POSTs only; every setup route returns 404 |
+| `Ready` | Today, Ledger, Assets, Reconcile, read-only Settings, the opening-balance, contribution, Fund and physical-gold workflows under `/record`, and accepted normal JSON routes | Page POSTs exist only on Record and Reconcile pages and require antiforgery; every setup route returns 404 |
+
+The `Ready` row was updated on 2026-12-25, after that verification, to include
+the pages added since.
 
 Only `Ready` retains process-lifetime database ownership. Setup mutations call
 the existing Application operation directly and acquire exclusive ownership for
@@ -226,7 +229,7 @@ M009 physical-gold piece guard still refuses throughout.
 
 ## Remaining operational boundaries
 
-M004-M007 do not implement application-managed encryption, authentication,
+The application does not implement application-managed encryption, authentication,
 authorization, remote access, a remote/off-site provider, automatic scheduling
 or retention deletion, or governed exports. Full-disk/destination
 encryption, recovery-key custody, physical separation, cadence, and restore
@@ -389,8 +392,8 @@ Synchronization is not automatically a backup. Deletion or corruption that
 replicates immediately must not erase every recoverable version.
 
 `OPERATIONS.md` carries this recommendation and requires operators to confirm
-destination separation. M004 does not provision, upload, schedule, or prune
-copies.
+destination separation. The application does not provision, upload, schedule, or
+prune copies.
 
 ### OPS-008: Encryption decision
 
@@ -455,7 +458,7 @@ whether private fields are redacted. Exporting does not mutate the ledger.
 Machine-readable exports use stable identifiers and exact decimal strings or
 integer representations without binary floating-point loss.
 
-Governed exports remain outside M004-M007.
+Governed exports are not implemented.
 
 ### OPS-012: Direct-write prohibition
 
