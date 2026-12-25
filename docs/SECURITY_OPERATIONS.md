@@ -56,7 +56,7 @@ denies every undeclared or mode-inappropriate Razor Page:
 | `StorageUninitialized` | `GET /setup`, `GET /setup/storage` | `POST /setup/storage` creates only a missing configured-safe database |
 | `WorkspaceUninitialized` | `GET /setup`, `GET /setup/workspace` | `POST /setup/workspace` performs atomic core setup; the legacy JSON setup route is available only when separately enabled |
 | `InitialBackupRequired` | `GET /setup`, `GET /setup/backup`, `GET /setup/complete` | `POST /setup/backup` creates and verifies one new immutable generation |
-| `Ready` | Today, Ledger, Assets, Reconcile, read-only Settings, the opening-balance, contribution, Fund and physical-gold workflows under `/record`, and accepted normal JSON routes | Page POSTs exist only on Record and Reconcile pages and require antiforgery; every setup route returns 404 |
+| `Ready` | Today, Ledger, Assets, Reconcile, read-only Settings, the opening-balance, contribution, Fund and physical-gold workflows under `/record`, and accepted normal JSON routes | Page POSTs exist only on Record and Reconcile pages and require antiforgery; JSON writes use only the accepted `Ready` routes; every setup route returns 404 |
 
 The `Ready` row was updated on 2026-12-25, after that verification, to include
 the pages added since.
@@ -475,8 +475,8 @@ M006 PageModels also call only focused Application use cases/query services.
 never self-calls the co-hosted JSON API.
 
 M007 follows the same adapter boundary. UI, JSON API, automated browser clients,
-and future approved agents may submit only through the opening Application
-commands. Persisted position and lot arithmetic are never delegated to a client
+and future approved agents may submit an opening only through the opening
+Application commands. Persisted position and lot arithmetic are never delegated to a client
 or LLM.
 
 ## Backup cadence recommendation
