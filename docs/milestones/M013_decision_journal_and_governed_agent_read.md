@@ -90,7 +90,11 @@ It gets no access to the application and no way to change anything.
 
 ## Why now
 
-M013 comes last because it depends on everything before it. A decision entry is
+The owner decided on 2026-12-25 that M014, the installable Windows app (issue
+#91), is delivered right after M011 and before M012. The order is therefore M011,
+M014, M012, M013. Milestone numbers do not show it.
+
+M013 comes last because it depends on M011 and M012. A decision entry is
 useful when it can point to a dated valuation (M011) and to the goal and policy
 that applied (M012). An analysis package is useful when its figures are already
 deterministic. If the package came first, an agent would have to compute
@@ -107,7 +111,7 @@ means a gate of the Proposed M012 contract, which uses the numbers of #63.
 | # | Assumed result | Source of the assumption | Used by | If it differs |
 |---|---|---|---|---|
 | D1 | A dated valuation for the household or one portfolio returns as-of date, method and freshness codes, completeness, currency, nullable total and known subtotal, issue codes and observation identities, and refuses more than 500 lines | Planned by M011 (contract Gates 4-9, #51) | J4, A3, A8 | J4 and the valuation region are rewritten to the merged shape |
-| D2 | That valuation can run inside a transaction or snapshot opened by its caller | Not stated by M011. #66 assumes a reusable read snapshot | J4, consistent package | The slice that needs it first adds the seam, with no change to results |
+| D2 | That valuation can run inside a transaction or snapshot opened by its caller | Not stated by the M011 contract. The unmerged #51 branch, read on 2026-12-25 at `b28a594`, provides it as `IReadSnapshot`, which joins a transaction its caller already opened | J4, consistent package | The slice that needs it first adds the seam, with no change to results |
 | D3 | A completed monthly review is stored as an immutable record with a stable ID, a review date and a completion time | Assumed from M012 (gates 27 and 29, #71) | J5 | If reviews are only derived, the review reference is dropped |
 | D4 | Stored review figures are labeled "as reviewed", and no calculation reads them | Assumed from M012 (gate 28, ADR-012) | J4 | J4 must get the same answer, so it is reopened |
 | D5 | Goal versions and policy versions are immutable, with stable IDs and effective dates | Assumed from M012 (gates 4-6, #64, #65) | J5, A3 | The reference type for the missing identity is dropped |
@@ -117,9 +121,19 @@ means a gate of the Proposed M012 contract, which uses the numbers of #63.
 | D9 | M012 proposes no allocation, and a review holds one note but no choices, assumptions or outcomes | Assumed from M012 (gates 34 and 37) | J2, A2 | The boundary between review and journal is redrawn |
 | D10 | A `/plan` area and its navigation entry exist | Assumed from M012 (#73) | Journal pages | M013 adds an entry that leads to the journal only |
 | D11 | `no-store` and the privacy-safe request log are general rather than M010-specific | Partly planned by M011 and assumed from M012 (#72) | Routes, pages | M013 adds journal equivalents |
-| D12 | One consistent read-snapshot port serves several reads | Assumed from M012 (#66) | Package composer | M013 adds the port |
+| D12 | One consistent read-snapshot port serves several reads | `IReadSnapshot` on the unmerged #51 branch (see D2); #66 assumes it is reusable | Package composer | M013 adds the port |
 | D13 | ADR-012 and ADR-013 are accepted | Assumed from M012 | ADR-014 | ADR-014 is renumbered or its references change |
 | D14 | Period results, the reserve and goal progress state which activity the product cannot record: withdrawals, income, and standalone fees and taxes | Assumed from M012 (gate 21) | A8 | The package states the limitation itself, or drops it if the workflows exist by then |
+
+M013 needs no M014 result, so M014 has no row above. M014 is merged first,
+though, and its contract (#92) is not accepted. Three statements here must be
+checked against what it delivers:
+
+- how a database is upgraded and returned to its backup ("Persistence impact" and
+  "Risks and rollback");
+- whether the product makes any outbound request, because #92 proposes an update
+  check that the user must agree to ("Domain and ledger impact"); and
+- which operating-system account runs the installed app (A9).
 
 ## Decisions and decision gates
 
@@ -141,7 +155,7 @@ UI. One versioned Application contract defines its content.
 
 **Reason.** The file works with any model, hosted or local. The agent never
 connects to the host, and the moment of release is a natural place for review
-and consent. The host keeps its rule of making no outbound request. The cost is
+and consent. It needs no outbound request from the host. The cost is
 a manual step for each refresh.
 
 **Rejected.**
@@ -788,8 +802,9 @@ outcomes), #80 (routes), #81 (pages), #82 (package), #83 (release) and #84
   from deterministic code and names its method, date and completeness.
 - Unknown is not zero, and unavailable is not empty.
 - No binary floating point touches a financial value.
-- No project references an LLM, agent or MCP library. The host makes no outbound
-  request.
+- No project references an LLM, agent or MCP library. M013 adds no outbound
+  request, and an update check from M014 would never carry journal or package
+  content.
 - Nothing in M013 changes loopback hosting, readiness modes, or the rule that
   only `Ready` maps these pages and routes.
 
@@ -889,8 +904,8 @@ synthetic outline shows the shape, not every field:
 ## Persistence impact
 
 Three additive migrations follow the last M012 migration, one each in #78, #79
-and #83. Their numbers depend on M011 and M012. All tables below are new, and
-their final names may change in review.
+and #83. Their numbers depend on the milestones delivered before M013. All tables
+below are new, and their final names may change in review.
 
 | Slice | Tables | Purpose |
 |---|---|---|
@@ -962,8 +977,8 @@ their final names may change in review.
     journal command changes a ledger row, and no agent path can post.
 15. Journal text, member names, amounts, identities, keys and fingerprints are
     absent from logs, problem responses, URLs and browser storage, except that
-    URLs carry entity identities as existing routes do. The host makes no
-    outbound request.
+    URLs carry entity identities as existing routes do. No journal or package
+    feature makes an outbound request.
 16. Pages work by keyboard, without JavaScript and at narrow width, and hostile
     text stays inert.
 17. A database upgrades from the last M012 migration, and a fresh one
@@ -1108,9 +1123,10 @@ docs(state): record verified M013 checkpoint
 - **#78 is the largest journal slice.** If it grows too big for one PR, the
   references of J5 move to #79. The version 1 fingerprint must then also reserve
   that member.
-- **The shared snapshot is unproven.** The composer needs a read transaction that
-  does not take the write lock. #82 must show that existing read stores work
-  inside it before building regions on top.
+- **The shared snapshot is unproven here.** The composer needs a read transaction
+  that does not take the write lock. The #51 branch has one (D2). #82
+  must show that existing read stores work inside it before building regions on
+  top.
 - **Composing may be slow.** Preview, release and download each derive the package.
   M012 allows a time-weighted return to value up to 400 dates and has not measured
   it. #82 must measure the largest selection before the bounds are fixed.

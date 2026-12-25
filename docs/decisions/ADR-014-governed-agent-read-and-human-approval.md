@@ -147,4 +147,5 @@ Costs:
 The proposal extends ADR-001, ADR-002 and ADR-006 to agents without changing
 them. It keeps the plaintext and backup boundary of ADR-007 and the loopback,
 Ready-only pages of ADR-008. ADR-012 and ADR-013 are Proposed for M012 and not
-accepted. This ADR must be checked against them before acceptance.
+accepted. ADR-015 is reserved for M014, the installable app, which is delivered
+before M012. This ADR must be checked against all three before acceptance.
