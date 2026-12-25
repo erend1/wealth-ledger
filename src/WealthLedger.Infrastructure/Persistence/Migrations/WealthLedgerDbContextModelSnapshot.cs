@@ -762,6 +762,183 @@ namespace WealthLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationCommandReceiptRow", b =>
+                {
+                    b.Property<string>("HouseholdId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperationCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedAtUtc")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FingerprintAlgorithmCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FingerprintValue")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FingerprintVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ResultObservationId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("HouseholdId", "OperationCode", "IdempotencyKey");
+
+                    b.HasIndex("ResultObservationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MarketObservationCommandReceipt_ResultObservation");
+
+                    b.ToTable("MarketObservationCommandReceipt", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MarketObservationCommandReceipt_Fingerprint", "length(\"FingerprintAlgorithmCode\") BETWEEN 1 AND 32 AND \"FingerprintVersion\" >= 1 AND length(\"FingerprintValue\") BETWEEN 1 AND 256");
+
+                            t.HasCheckConstraint("CK_MarketObservationCommandReceipt_IdempotencyKey_Length", "length(\"IdempotencyKey\") BETWEEN 1 AND 256");
+
+                            t.HasCheckConstraint("CK_MarketObservationCommandReceipt_OperationCode", "\"OperationCode\" IN ('RECORD_MARKET_OBSERVATION', 'REVISE_MARKET_OBSERVATION')");
+                        });
+                });
+
+            modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("AskE8")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AssetId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("BidE8")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CaptureMethod")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("CaptureMethodCode");
+
+                    b.Property<string>("EffectiveDate")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ForeignCurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HouseholdId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PredecessorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("PriceE8")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("QuoteCurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("QuoteUnit")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("QuoteUnitCode");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecordedAtUtc")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RevisionKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("RevisionKindCode");
+
+                    b.Property<string>("SeriesKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SeriesKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("SeriesKindCode");
+
+                    b.Property<string>("SourceCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceObservedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId")
+                        .HasDatabaseName("IX_MarketObservation_Asset");
+
+                    b.HasIndex("ForeignCurrencyCode")
+                        .HasDatabaseName("IX_MarketObservation_ForeignCurrency");
+
+                    b.HasIndex("PredecessorId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MarketObservation_Predecessor")
+                        .HasFilter("\"PredecessorId\" IS NOT NULL");
+
+                    b.HasIndex("QuoteCurrencyCode")
+                        .HasDatabaseName("IX_MarketObservation_QuoteCurrency");
+
+                    b.HasIndex("HouseholdId", "SeriesKey", "EffectiveDate")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MarketObservation_Root")
+                        .HasFilter("\"PredecessorId\" IS NULL");
+
+                    b.HasIndex("HouseholdId", "SeriesKey", "EffectiveDate", "RecordedAtUtc", "Id")
+                        .IsDescending(false, false, true, true, true)
+                        .HasDatabaseName("IX_MarketObservation_Series_Effective_Recorded_Id");
+
+                    b.ToTable("MarketObservation", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MarketObservation_EffectiveDate", "\"EffectiveDate\" IS date(\"EffectiveDate\")");
+
+                            t.HasCheckConstraint("CK_MarketObservation_Instants", "\"RecordedAtUtc\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z' AND (\"SourceObservedAtUtc\" IS NULL OR (\"SourceObservedAtUtc\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z' AND \"SourceObservedAtUtc\" <= \"RecordedAtUtc\"))");
+
+                            t.HasCheckConstraint("CK_MarketObservation_Quote", "(\"RevisionKindCode\" = 'WITHDRAWAL' AND \"QuoteUnitCode\" IS NULL AND \"QuoteCurrencyCode\" IS NULL AND \"PriceE8\" IS NULL AND \"BidE8\" IS NULL AND \"AskE8\" IS NULL) OR (\"RevisionKindCode\" <> 'WITHDRAWAL' AND \"QuoteCurrencyCode\" IS NOT NULL AND ((\"SeriesKindCode\" = 'PHYSICAL_GOLD_BID_ASK' AND \"QuoteUnitCode\" IS 'FINE_GRAM' AND \"PriceE8\" IS NULL AND typeof(\"BidE8\") = 'integer' AND typeof(\"AskE8\") = 'integer' AND \"BidE8\" > 0 AND \"BidE8\" <= \"AskE8\") OR (\"SeriesKindCode\" <> 'PHYSICAL_GOLD_BID_ASK' AND \"QuoteUnitCode\" IS (CASE \"SeriesKindCode\" WHEN 'FUND_NAV' THEN 'FUND_UNIT' WHEN 'EQUITY_CLOSE' THEN 'SHARE' ELSE 'FOREIGN_CURRENCY_UNIT' END) AND typeof(\"PriceE8\") = 'integer' AND \"PriceE8\" > 0 AND \"BidE8\" IS NULL AND \"AskE8\" IS NULL)))");
+
+                            t.HasCheckConstraint("CK_MarketObservation_Revision", "(\"RevisionKindCode\" = 'INITIAL' AND \"PredecessorId\" IS NULL AND \"Reason\" IS NULL) OR (\"RevisionKindCode\" IN ('REPLACEMENT', 'WITHDRAWAL') AND \"PredecessorId\" IS NOT NULL AND \"PredecessorId\" <> \"Id\" AND \"Reason\" IS NOT NULL AND length(\"Reason\") BETWEEN 1 AND 256)");
+
+                            t.HasCheckConstraint("CK_MarketObservation_Series", "(\"SeriesKindCode\" IN ('FUND_NAV', 'EQUITY_CLOSE') AND \"AssetId\" IS NOT NULL AND \"ForeignCurrencyCode\" IS NULL AND \"SeriesKey\" = \"SeriesKindCode\" || ':' || \"AssetId\") OR (\"SeriesKindCode\" = 'FX_RATE' AND \"AssetId\" IS NULL AND \"ForeignCurrencyCode\" IS NOT NULL AND \"SeriesKey\" = 'FX_RATE:' || \"ForeignCurrencyCode\") OR (\"SeriesKindCode\" = 'PHYSICAL_GOLD_BID_ASK' AND \"AssetId\" IS NULL AND \"ForeignCurrencyCode\" IS NULL AND \"SeriesKey\" = 'PHYSICAL_GOLD_BID_ASK')");
+
+                            t.HasCheckConstraint("CK_MarketObservation_Source", "(\"RevisionKindCode\" = 'WITHDRAWAL' AND \"CaptureMethodCode\" IS NULL AND \"SourceCode\" IS NULL AND \"SourceLabel\" IS NULL AND \"SourceReference\" IS NULL AND \"SourceObservedAtUtc\" IS NULL) OR (\"RevisionKindCode\" <> 'WITHDRAWAL' AND \"CaptureMethodCode\" IS 'MANUAL' AND \"SourceCode\" IS NOT NULL AND length(\"SourceCode\") BETWEEN 1 AND 64 AND \"SourceCode\" NOT GLOB '*[^A-Z0-9_-]*' AND \"SourceLabel\" IS NOT NULL AND length(\"SourceLabel\") BETWEEN 1 AND 120 AND (\"SourceReference\" IS NULL OR length(\"SourceReference\") BETWEEN 1 AND 128))");
+                        });
+                });
+
             modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.PhysicalGoldLotAllocationDetailRow", b =>
                 {
                     b.Property<string>("LotEntryAllocationId")
@@ -1395,6 +1572,50 @@ namespace WealthLedger.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TransactionEntryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationCommandReceiptRow", b =>
+                {
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.HouseholdRow", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationRow", null)
+                        .WithMany()
+                        .HasForeignKey("ResultObservationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationRow", b =>
+                {
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.AssetRow", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.CurrencyRow", null)
+                        .WithMany()
+                        .HasForeignKey("ForeignCurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.HouseholdRow", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.MarketObservationRow", null)
+                        .WithMany()
+                        .HasForeignKey("PredecessorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WealthLedger.Infrastructure.Persistence.Rows.CurrencyRow", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteCurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("WealthLedger.Infrastructure.Persistence.Rows.PhysicalGoldLotAllocationDetailRow", b =>

@@ -60,7 +60,7 @@ public sealed class EvidenceBackupRecoveryTests
             LocalDatabaseCompatibility.Compatible,
             verified.Value!.Compatibility);
         Assert.Equal(
-            "20261028082512_010_ReconciliationPersistence",
+            "20261225065940_011_MarketObservationPersistence",
             verified.Value.LatestMigration);
 
         var target = Path.Combine(harness.RootPath, "restore-drill", "restored.db");

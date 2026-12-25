@@ -101,7 +101,7 @@ public sealed class OperationsProcessTests : IDisposable
             "StartingMigration: 20260827072019_002_CommandReceipt",
             migrated.StandardOutput);
         Assert.Contains(
-            "EndingMigration: 20261028082512_010_ReconciliationPersistence",
+            "EndingMigration: 20261225065940_011_MarketObservationPersistence",
             migrated.StandardOutput);
         var preMigrationBackup = ReadOutputPath(
             migrated,
