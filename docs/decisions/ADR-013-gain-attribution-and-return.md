@@ -92,9 +92,11 @@ A missing or stale mark, an unsupported effect, or inconsistent history withhold
 affected result with a stable reason code. Partial totals are never subtracted from each
 other. Each result states its dates, method code, coverage and oldest quote age.
 
-It also states which activity the product cannot record yet. Missing withdrawals dilute a
-return toward zero. Missing fees and taxes raise it, and missing income lowers it. The
-calculation cannot detect any of them.
+It also states which activity the product cannot record yet. A missing withdrawal
+of base-currency cash dilutes a money-weighted return toward zero and can move a
+time-weighted return either way. A missing withdrawal of foreign cash also leaves FX
+gain or loss on money that has left. Missing fees and taxes raise a return, and missing
+income lowers it. The calculation cannot detect any of them.
 
 ## Consequences
 

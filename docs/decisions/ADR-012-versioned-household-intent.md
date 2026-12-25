@@ -38,8 +38,9 @@ enters ledger, cost or valuation arithmetic.
 version. A version has a number, an effective date and a server-recorded UTC time. Only
 a first version may be backdated. Every later version takes effect on the operating date
 it is recorded. The version in effect on a date is the highest number whose effective
-date is on or before it. Once a first version exists, the answer for an elapsed date
-does not change.
+date is on or before it. Once a goal or the policy has a first version, its own
+answer for an elapsed date does not change. A new goal may be backdated into dates that
+had no Active goal, which can make a completed review of those dates stale.
 
 **Policy classifies, master data does not.** Which assets and accounts count as liquid,
 and how families are weighted, belong to a policy version. Asset, Account, Portfolio and

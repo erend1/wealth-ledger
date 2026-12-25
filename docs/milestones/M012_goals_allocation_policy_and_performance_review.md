@@ -172,9 +172,11 @@ moves back so that a new version would take effect before the previous one, the
 command is refused.
 
 **Reason.** `DATA_CAPTURE.md` requires that a change does not rewrite the policy
-that governed a past decision. Once a first version exists, the answer for an
-elapsed date no longer changes. The cost is that a mistake found later stays
-visible as having governed until it was corrected.
+that governed a past decision. Once a goal or the policy has a first version, its own
+answer for an elapsed date no longer changes. The cost is that a mistake found later
+stays visible as having governed until it was corrected. One case remains: a new goal
+backdated under gate 1 can become the Active goal on past dates that had none, and a
+completed review of such a date then turns stale.
 
 **Rejected.** Editable rows; free backdating, which rewrites past reviews; and
 scheduled versions, which would block an urgent change made before their date.
@@ -308,14 +310,26 @@ date. Show the unsettled amount separately.
 
 **Detail.** Only effective trades count as unsettled. A reversal keeps the
 original settlement date and has the opposite sign, so counting it would treat a
-reversed purchase as incoming money. Unsettled outgoing amounts stay deducted. A
-trade without a settlement date counts as settled.
+reversed purchase as incoming money. A trade without a settlement date counts as
+settled. Four more rules:
+
+- Every unsettled increase of an eligible asset is subtracted: cash from a sale, and
+  also units from a purchase of an eligible fund.
+- Unsettled outgoing amounts stay deducted, even when unsettled incoming money will
+  pay for them.
+- An excluded account is left out whole, so its unsettled amounts are not subtracted
+  a second time.
+- The result is signed and never raised to zero. An overdrawn eligible account
+  reduces the total of the others. A negative result is shown as it is, with the
+  full shortfall against the minimum.
 
 **Reason.** A sale changes recorded cash on its execution date, but the money may
 arrive days later. The reserve answers "what can we use today", so the cautious
-reading is right.
+reading is right. A negative figure says that more is committed than has settled;
+showing zero would hide that.
 
-**Rejected.** Counting unsettled proceeds as available.
+**Rejected.** Counting unsettled proceeds as available; matching unsettled incoming
+money against unsettled purchases; and showing a negative reserve as zero.
 
 #### Gate 14. Goal progress
 
@@ -325,7 +339,8 @@ aside the policy's minimum reserve.
 
 **Detail.** The percentage is rounded down, so it never shows 100% early. It can
 exceed 100%, so it cannot use `BasisPoints`. There is no second figure when no
-reserve is defined.
+reserve is defined. If the value does not exceed the minimum reserve, the second
+figure is withheld with `TOTAL_NOT_POSITIVE` and the headline stays.
 
 **Reason.** The headline agrees with the valuation total. The second figure shows
 what is left if the household keeps its reserve after reaching the goal.
@@ -427,13 +442,16 @@ returns. That is not generally true:
 
 | Not recorded | Recorded value, reserve, goal | Recorded return |
 |---|---|---|
-| Withdrawal | Too high | Diluted toward zero, so a gain and a loss both look smaller |
+| Withdrawal of base-currency cash | Too high | Money-weighted: diluted toward zero, so a gain and a loss both look smaller. Time-weighted: usually diluted, but it can move either way |
+| Withdrawal of foreign cash | Too high | Either way, because the ledger still shows FX gain or loss on money that has left |
 | Fee or tax | Too high | Too high |
 | Dividend or income | Too low | Too low |
 
 For example, a household holds 500.00 in a fund and 500.00 in cash. It takes the
 cash out on day 1 and cannot record it. The fund grows 10% by day 30. The ledger
-shows a money-weighted return of 5%. The true figure is 9.66%.
+shows a money-weighted return of 5%. The true figure is 9.66%. If instead the 500.00
+was foreign cash, the fund stayed flat and the rate rose 20%, the ledger shows 10% and
+the true figure is 0%.
 
 **Reason.** Calculation cannot detect the gap; M010 reconciliation can. But an
 M010 difference can only be closed today by a documented exception or by
@@ -495,7 +513,9 @@ in 28 days, which would annualize to about 91%.
 
 **Detail.** The list covers transactions and selected observations that were
 recorded after a given instant and affect the period. In a review, that instant is
-the previous review's completion time.
+the completion time of the previous review, as gate 30 defines it. A first review has
+no such instant, so it says that there is no earlier review instead of showing an
+empty list.
 
 **Reason.** Both ends of the period are derived from corrected history, so a
 correction is not a movement inside the period. The change from a figure the
@@ -549,6 +569,16 @@ reviews are normal, and the wording should say so.
 
 **Recommended.** The user gives a start date and a review date. The start defaults
 to the previous review's date. "Monthly" is a rhythm, not a calendar rule.
+
+**Detail.** The previous review is the one with the latest review date before this
+review date, among completed reviews that have not been superseded.
+
+- It depends on review dates, not on the order of completion, so reviewing an older
+  date later still finds the right one.
+- When a date is reviewed again, the review being superseded is not the previous
+  review, because it has the same date. The new review may use another start date.
+- A first review has no default, and the user enters the start date.
+- Completing a review for an older date changes no later review.
 
 **Reason.** The household records a contribution during the review itself, and a
 missed month must still work.
@@ -695,15 +725,15 @@ for one page load and could show an old total as current.
   deviation do.
 - An incomplete valuation, a negative line, or a total of zero or less gives no
   weights.
-- The reserve values each eligible asset once, on its available quantity, with the
-  M011 mark. The unsettled amount is the value before the deduction minus the
+- The reserve values each eligible asset once, on its signed available quantity, with
+  the M011 mark. The unsettled amount is the value before the deduction minus the
   available value, so the figures add up. The reserve needs only its own assets, so
   a missing gold quote does not block it. A missing or stale quote for an eligible
   asset that is held withholds the whole reserve.
 - Progress is calculated only for goals whose version in effect is Active. An
   incomplete valuation of the goal's scope, or a value of zero or less, gives no
-  percentage. The result also shows how much of the value is base-currency cash and
-  how much is marked to market.
+  percentage. A negative line alone does not withhold it. The result also shows how much
+  of the value is base-currency cash and how much is marked to market.
 
 ### Gain
 
@@ -750,8 +780,13 @@ for one page load and could show an old total as current.
 - The rounding line can be at most `(n + 7) / 2` minor units, where `n` is the
   number of valued lines at both dates. The seven are the three flow lines and the
   four result lines. A larger value is a defect and fails closed.
-- If a start, end, flow or opening mark is missing or stale, the result and its
-  split are withheld and the gaps are named. Flows that can be valued still appear.
+- The rate for a currency is selected for the start date, the end date and each flow
+  date whenever the calculation above needs it, even if the household no longer holds
+  that currency on that date. A Complete valuation does not prove that the rate
+  exists, because M011 needs no rate for a currency that is not held.
+- If a needed rate, or a start, end, flow or opening mark, is missing or stale,
+  the result and its split are withheld and the gaps are named. Flows that can be
+  valued still appear.
 
 ### Returns
 
@@ -792,14 +827,15 @@ Names are proposals. Each is stable text, with its own test.
 | `VALUATION_INCOMPLETE` | A start, end or scope valuation is not Complete |
 | `FLOW_MARK_UNAVAILABLE` | A flow or opening has no eligible fresh mark |
 | `UNSUPPORTED_EFFECT` | The period holds an effect M012 cannot classify |
-| `TOTAL_NOT_POSITIVE`, `NEGATIVE_LINE` | Weights or progress would be meaningless |
+| `TOTAL_NOT_POSITIVE` | Weights, or a goal progress figure, have no positive base |
+| `NEGATIVE_LINE` | Weights only: a negative holding makes them meaningless |
 | `UNKNOWN_COST` | A sale used an Unknown-cost lot |
 | `COST_CURRENCY_MISMATCH` | Cost and proceeds or mark differ in currency |
 | `NEGATIVE_LOT_QUANTITY`, `UNALLOCATED_QUANTITY` | The lots do not explain the holding on that date |
 | `NO_OPENING_CAPITAL`, `CAPITAL_NOT_POSITIVE` | A return has no base to grow from |
 | `VALUATION_MISSING_ON_FLOW_DATE` | Time-weighted return only; lists every such date |
 | `NO_ADMISSIBLE_RATE`, `RETURN_OUT_OF_RANGE` | No reportable rate exists |
-| `TOO_MANY_FLOW_DATES` | More than 400 flow dates in the period |
+| `TOO_MANY_FLOW_DATES` | Time-weighted return only: more than 400 flow dates in the period |
 | `PERIOD_TOO_SHORT_TO_ANNUALIZE` | Shown beside a valid period return |
 
 ### Monthly review
@@ -821,10 +857,10 @@ Names are proposals. Each is stable text, with its own test.
   - investment result, income, costs, FX, price movement and rounding;
   - realized and unrealized gain per currency, with coverage;
   - both returns, for the period and annualized;
-  - reserve available and minimum;
+  - reserve available, unsettled and minimum;
   - value, weight and status per family, and whether the single-asset limit is met;
     and
-  - value and progress per goal.
+  - value, progress, and progress after the reserve, per goal.
 
   A withheld figure is stored as absent, with its reason code.
 - The review also stores its completion time, the optional note and the optional
@@ -857,6 +893,9 @@ was recalculated for this draft with exact integers and fractions.
 is more than 4,000 x 1,000,001 = 4,000,004,000. Three equal families display
 3,333 bp each, and the sum stays 9,999. Eligible cash of 1,297.00, of which 300.00
 has not settled, gives 997.00 available and a shortfall of 3.00 against 1,000.00.
+Starting from no cash, an unsettled sale of 300.00 and an unsettled purchase of
+200.00, both of funds outside the reserve, leave 100.00 recorded, -200.00 available and
+a shortfall of 1,200.00.
 
 **2. Goal.** 9,999.99 of 10,000.00 displays 9,999 bp and is not reached. With a
 value of 9,000.00 and a minimum reserve of 1,000.00, progress is 9,000 bp, and
@@ -1030,6 +1069,8 @@ tables are **new**, and their names are proposals.
 - SQLite cannot see the operating date. "Not in the future" and "later versions take
   today's date" are Application rules. Readers fail closed on an invalid stored
   version.
+- Completeness is checked when the receipt is inserted, so a policy version or a review
+  without its receipt is unfinished. Readers treat it as invalid and fail closed.
 - The family column accepts every `AssetType` code. Limiting targets to five families
   is a Domain rule, so a later family needs no table rebuild.
 - No ledger, master, evidence, reconciliation or observation table changes. No column
@@ -1123,7 +1164,16 @@ removed at acceptance.
 - Every coverage case for each result, including genuine zero, an empty household,
   stale FX with a fresh price and the reverse.
 - An unsettled sale, an unsettled purchase, the reversal of each, a trade without a
-  settlement date, and an eligible asset that is overdrawn.
+  settlement date, an unsettled amount in an excluded account, an overdrawn eligible
+  account beside a positive one, and the negative reserve in example 1.
+- Goal progress with the value below, equal to and above the minimum reserve, and with
+  a negative line.
+- All foreign cash withdrawn in the period, with the end rate present, missing and
+  stale.
+- The previous review for a first review, a date reviewed again, a superseded earlier
+  review, and an older date reviewed after a newer one.
+- An unsettled sale recorded late that leaves the available reserve unchanged still
+  changes the fingerprint.
 - Each row of the classifier table. Withdrawal, Dividend, Income, Fee, Tax and
   Adjustment tests must build transactions through the Domain, because no command
   posts them.
@@ -1135,7 +1185,8 @@ removed at acceptance.
 
 ### Infrastructure
 
-- Exact round trips and every guard through direct SQL. First-version, revision and
+- Exact round trips and every guard through direct SQL, including a policy version and a
+  review inserted without a receipt, which every read refuses. First-version, revision and
   supersession races from separate connections. Rollback that leaves neither result
   nor receipt.
 - One read snapshot across all inputs while another connection writes, and the review
@@ -1154,7 +1205,7 @@ removed at acceptance.
   of `M010ApiLoggingTests`.
 - Each display state, double submit, missing antiforgery and preserved input. Extend
   `AccessibilityUiTests` and `StableCodeContractTests`. `ReadyShellUiTests` asserts no
-  `>Plan<` link; the Turkish label keeps that assertion true.
+  `>Plan<` link, ignoring case, so the navigation label is "Planlama".
 - `Today_UsesAnHonestEmptyStateWithoutInventingTotals` keeps its assertions.
 - One browser journey: record a goal and policy, start a review, leave to record a
   contribution, return, complete it with a note, make it stale with a backdated
