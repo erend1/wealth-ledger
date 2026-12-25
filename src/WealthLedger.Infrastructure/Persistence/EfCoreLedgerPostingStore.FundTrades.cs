@@ -182,7 +182,7 @@ public sealed partial class EfCoreLedgerPostingStore
         }
         catch (DbUpdateException exception)
             when (writingReceipt
-                  && IsUniqueConstraintViolation(exception))
+                  && SqliteKeyCollision.IsKeyCollision(exception))
         {
             /*
              * Another writer used the same key first. Its receipt is the

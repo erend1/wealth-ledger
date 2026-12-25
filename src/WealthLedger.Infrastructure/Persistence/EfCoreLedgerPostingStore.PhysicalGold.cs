@@ -207,7 +207,7 @@ public sealed partial class EfCoreLedgerPostingStore
                 receipt);
         }
         catch (DbUpdateException exception)
-            when (writingReceipt && IsUniqueConstraintViolation(exception))
+            when (writingReceipt && SqliteKeyCollision.IsKeyCollision(exception))
         {
             _dbContext.ChangeTracker.Clear();
             var winner = await FindReceiptAsync(
