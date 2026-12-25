@@ -335,52 +335,21 @@ public sealed class ContributionModel : PageModel
             return null;
         }
 
-        var normalized = Input.Amount?.Trim().Replace(',', '.');
-
-        if (string.IsNullOrWhiteSpace(normalized)
-            || !decimal.TryParse(
-                normalized,
-                NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture,
-                out var parsed)
-            || parsed <= 0)
+        if (!ExactDecimalInput.TryParseScaled(
+                Input.Amount,
+                currency.MinorUnitDigits,
+                allowSign: false,
+                out var minorUnits)
+            || minorUnits <= 0)
         {
             return Invalid<Money?>(
                 nameof(Input.Amount),
                 "Fund_Validation_Amount");
         }
 
-        try
-        {
-            long multiplier = 1;
-
-            for (var digit = 0;
-                 digit < currency.MinorUnitDigits;
-                 digit++)
-            {
-                multiplier = checked(multiplier * 10);
-            }
-
-            var scaled = checked(parsed * multiplier);
-
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                return Invalid<Money?>(
-                    nameof(Input.Amount),
-                    "Fund_Validation_Amount");
-            }
-
-            return Money.FromMinorUnits(
-                checked((long)scaled),
-                new CurrencyCode(currency.Code));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            return Invalid<Money?>(
-                nameof(Input.Amount),
-                "Fund_Validation_Amount");
-        }
+        return Money.FromMinorUnits(
+            minorUnits,
+            new CurrencyCode(currency.Code));
     }
 
     private DateOnly? ParseDate()

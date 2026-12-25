@@ -210,6 +210,74 @@ public sealed class OpeningBalanceFormMapperTests
     }
 
     [Theory]
+    [InlineData("0.99999999999999999999999999999")]
+    [InlineData("0.00000000000000000000000000001")]
+    [InlineData("999.00000000000000000000000000001")]
+    public void Map_RefusesOverPreciseValuesOnTheirOwnField(string value)
+    {
+        var form = CreateBaseForm(VaultAccountId, GoldAssetId, value);
+        form.Lots =
+        [
+            new OpeningBalanceLotForm
+            {
+                Quantity = value,
+                CostBasisStatusCode = "KNOWN",
+                CostAmount = value,
+                CostCurrencyCode = "TRY",
+                FinenessChoiceCode = FinenessChoice.PreciseCode,
+                PreciseFinenessPerMille = value,
+                PieceCount = "1"
+            }
+        ];
+
+        var result = OpeningBalanceFormMapper.Map(
+            form,
+            HouseholdId,
+            CreateChoices());
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            [
+                new("Quantity", "Opening_Validation_Quantity"),
+                new("Lots[0].Quantity", "Opening_Validation_Quantity"),
+                new("Lots[0].CostAmount", "Opening_Validation_CostAmount"),
+                new("Lots[0].PreciseFinenessPerMille", "Opening_Validation_PreciseFineness")
+            ],
+            result.Errors);
+    }
+
+    [Fact]
+    public void Map_IgnoresTrailingFractionalZeros()
+    {
+        var form = CreateBaseForm(VaultAccountId, GoldAssetId, "1.0000000000");
+        form.Lots =
+        [
+            new OpeningBalanceLotForm
+            {
+                Quantity = "1,0000000000",
+                CostBasisStatusCode = "KNOWN",
+                CostAmount = "10.5000",
+                CostCurrencyCode = "TRY",
+                FinenessChoiceCode = FinenessChoice.PreciseCode,
+                PreciseFinenessPerMille = "916.12300",
+                PieceCount = "1"
+            }
+        ];
+
+        var result = OpeningBalanceFormMapper.Map(
+            form,
+            HouseholdId,
+            CreateChoices());
+
+        Assert.Empty(result.Errors);
+        var lot = Assert.Single(result.Command!.Lots);
+        Assert.Equal(100_000_000, result.Command.Quantity.RawE8);
+        Assert.Equal(100_000_000, lot.Quantity.RawE8);
+        Assert.Equal(1_050, lot.CostBasis.Amount!.MinorUnits);
+        Assert.Equal(916_123, lot.PhysicalGoldDetail!.Fineness.Ppm);
+    }
+
+    [Theory]
     [InlineData("synthetic-key", true)]
     [InlineData("", false)]
     [InlineData(" ", false)]

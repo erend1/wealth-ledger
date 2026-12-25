@@ -305,6 +305,76 @@ public sealed partial class FundTradeUiTests
     }
 
     [Fact]
+    public async Task Contribution_RefusesUnsupportedAmountsOnTheAmountField()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = CreateClient(factory);
+
+        var page = await GetFormAsync(client, "/record/contribution");
+
+        var form = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = page.Token,
+            ["Input.IdempotencyKey"] = page.CommandKey,
+            ["Input.PortfolioId"] =
+                factory.ReadySetup.PortfolioId.ToString("D"),
+            ["Input.AccountId"] =
+                factory.ReadySetup.AccountId.ToString("D"),
+            ["Input.CashAssetId"] =
+                factory.ReadySetup.CashAssetId.ToString("D"),
+            ["Input.CategoryCode"] = "OTHER",
+            ["Input.ExecutionDate"] = "2026-09-08"
+        };
+
+        foreach (var amount in new[]
+                 {
+                     "0.99999999999999999999999999999",
+                     "1.00000000000000000000000000001",
+                     "1.001",
+                     "1.234,5",
+                     "1e3",
+                     "0",
+                     "-1",
+                     "+1"
+                 })
+        {
+            form["Input.Amount"] = amount;
+
+            using var refused = await client.PostAsync(
+                "/record/contribution?handler=Post",
+                new FormUrlEncodedContent(form));
+
+            var html = WebUtility.HtmlDecode(
+                await refused.Content.ReadAsStringAsync());
+
+            Assert.True(
+                refused.StatusCode == HttpStatusCode.UnprocessableEntity,
+                $"Amount '{amount}' returned {refused.StatusCode}.");
+            Assert.Matches(
+                "<span id=\"Input_Amount-error\"[^>]*>Tutar sıfırdan büyük olmalı",
+                html);
+        }
+
+        form["Input.Amount"] = "1500,5000";
+
+        using var review = await client.PostAsync(
+            "/record/contribution?handler=Review",
+            new FormUrlEncodedContent(form));
+
+        Assert.Equal(HttpStatusCode.OK, review.StatusCode);
+        Assert.Contains(
+            "1.500,50 TRY",
+            WebUtility.HtmlDecode(await review.Content.ReadAsStringAsync()));
+
+        await using var context = factory.CreateDbContext();
+
+        Assert.Equal(
+            0,
+            await context.LedgerTransactions
+                .CountAsync(x => x.Type == TransactionType.Contribution));
+    }
+
+    [Fact]
     public async Task FundPages_AreReachableOnlyInReadyMode()
     {
         using var factory = new WealthLedgerApiFactory(
