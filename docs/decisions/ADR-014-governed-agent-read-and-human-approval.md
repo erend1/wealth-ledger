@@ -48,8 +48,8 @@ reading from writing before it exists.
 - Every figure comes from an existing deterministic Application result. The
   package adds no analytic calculation.
 - Every derived region states its date or period, method code and version,
-  completeness and issue codes. Unknown, unavailable, not included, not
-  applicable and zero stay distinct.
+  completeness, issue codes and the known limits of its source. Unknown,
+  unavailable, not included, not applicable and zero stay distinct.
 - Financial values are exact decimal strings with a unit or currency.
 - All regions come from one consistent read snapshot. A selection that is too
   large is refused and never truncated.
@@ -64,9 +64,10 @@ The person declares a destination for every release, with nothing preselected. A
 hosted service needs a separate acknowledgement that household data leaves the
 machine and cannot be recalled. Consent covers one file. It is never standing.
 
-The application commits an immutable release record before it sends any byte. The
+The application commits an immutable release record before it sends the file. The
 record keeps metadata and digests, not the content. It proves what was released,
-and it does not prove what was sent, read or retained elsewhere.
+and it does not prove what was sent, read or retained elsewhere. Text that a
+person copies from the preview leaves no record.
 
 ### Free text is untrusted
 
@@ -145,5 +146,5 @@ Costs:
 
 The proposal extends ADR-001, ADR-002 and ADR-006 to agents without changing
 them. It keeps the plaintext and backup boundary of ADR-007 and the loopback,
-Ready-only pages of ADR-008. ADR-012 and ADR-013 are reserved for M012 and are
-not accepted. This ADR must be checked against them before acceptance.
+Ready-only pages of ADR-008. ADR-012 and ADR-013 are Proposed for M012 and not
+accepted. This ADR must be checked against them before acceptance.

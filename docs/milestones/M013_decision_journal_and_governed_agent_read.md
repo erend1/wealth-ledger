@@ -14,7 +14,7 @@ parent issue #76. [ADR-014](../decisions/ADR-014-governed-agent-read-and-human-a
 drafts the cross-cutting part and is also Proposed.
 
 **Not ready for acceptance until M012 is Verified.** M013 exposes M012 results
-and copies one M012 storage rule. M012 has no accepted contract yet, so
+and copies one M012 storage rule. The M012 contract is itself only Proposed, so
 "Dependencies on M011 and M012" lists every assumption made here. The planner
 must recheck that list against merged source before asking for acceptance.
 
@@ -23,10 +23,13 @@ Three labels mark names that are not in source today:
 - **new**: M013 would add it.
 - **planned by M011**: named by the accepted M011 contract or its issues, not
   merged at this baseline.
-- **assumed from M012**: named only by M012 issues #63-#75. No accepted contract
-  fixes it.
+- **assumed from M012**: named by M012 issues #63-#75 and by the Proposed M012
+  contract, read as a draft at `ad0879d` on branch `docs/m012-contract`. No
+  accepted contract fixes it.
 
-Any name without a label exists at the baseline below.
+Every stable code, field, table, route, page and file suffix that a gate or a
+section headed "(new)" proposes is new. Any other name without a label exists at
+the baseline below.
 
 ## User outcome
 
@@ -98,28 +101,36 @@ It closes PR-014, the read half of PR-016, and part of PR-015.
 ## Dependencies on M011 and M012
 
 M013 cannot be accepted until each row is checked against verified source. The
-last column says what changes in this contract if the assumption fails.
+last column says what changes in this contract if the assumption fails. "Gate"
+means a gate of the Proposed M012 contract, which uses the numbers of #63.
 
 | # | Assumed result | Source of the assumption | Used by | If it differs |
 |---|---|---|---|---|
 | D1 | A dated valuation for the household or one portfolio returns as-of date, method and freshness codes, completeness, currency, nullable total and known subtotal, issue codes and observation identities, and refuses more than 500 lines | Planned by M011 (contract Gates 4-9, #51) | J4, A3, A8 | J4 and the valuation region are rewritten to the merged shape |
 | D2 | That valuation can run inside a transaction or snapshot opened by its caller | Not stated by M011. #66 assumes a reusable read snapshot | J4, consistent package | The slice that needs it first adds the seam, with no change to results |
-| D3 | A completed monthly review is stored as an immutable record with a stable ID, a review date and a completion time | Assumed from M012 (#63 gate 27, #71) | J5 | If reviews are only derived, the review reference is dropped |
-| D4 | Stored review figures are labeled "as reviewed", and no calculation reads them | Assumed from M012 (#63 gate 28) | J4 | J4 must get the same answer, so it is reopened |
-| D5 | Goal versions and policy versions are immutable, with stable IDs and effective dates | Assumed from M012 (#63 gates 4-6, #64, #65) | J5, A3 | The reference type for the missing identity is dropped |
-| D6 | Allocation, liquid reserve and goal progress are Application read results with method code, governing version IDs, coverage and reason codes | Assumed from M012 (#66) | A3, A8 | The region is marked unavailable or its slice is split |
-| D7 | Realized and unrealized gain, the change explanation, and money-weighted and time-weighted return are separate Application results with method codes and explicit unavailability | Assumed from M012 (#63 gates 12-26, #67-#69). #69 may be deferred whole | A3, A8 | A missing measure is not offered. It is never computed by M013 |
+| D3 | A completed monthly review is stored as an immutable record with a stable ID, a review date and a completion time | Assumed from M012 (gates 27 and 29, #71) | J5 | If reviews are only derived, the review reference is dropped |
+| D4 | Stored review figures are labeled "as reviewed", and no calculation reads them | Assumed from M012 (gate 28, ADR-012) | J4 | J4 must get the same answer, so it is reopened |
+| D5 | Goal versions and policy versions are immutable, with stable IDs and effective dates | Assumed from M012 (gates 4-6, #64, #65) | J5, A3 | The reference type for the missing identity is dropped |
+| D6 | Allocation, liquid reserve and goal progress are Application read results with method code, governing version IDs, coverage and reason codes | Assumed from M012 (gates 7-9, 13 and 14, #66). Allocation and reserve cover the household only | A3, A8 | The region is marked unavailable or its slice is split |
+| D7 | Realized and unrealized gain, the change explanation, and money-weighted and time-weighted return are separate Application results with method codes and explicit unavailability | Assumed from M012 (gates 12-26, #67-#69). They cover the household only, and #69 may be deferred whole | A3, A8 | A missing measure is not offered. It is never computed by M013 |
 | D8 | Goal names, rationale, policy guidance and review notes are separate from amounts in those results | Assumed from M012 (#64, #65, #71) | A4 | The composer needs a projection that leaves the text out |
-| D9 | M012 proposes no allocation, and a review holds one note but no choices, assumptions or outcomes | Assumed from M012 (#63 gates 34 and 37) | J2, A2 | The boundary between review and journal is redrawn |
+| D9 | M012 proposes no allocation, and a review holds one note but no choices, assumptions or outcomes | Assumed from M012 (gates 34 and 37) | J2, A2 | The boundary between review and journal is redrawn |
 | D10 | A `/plan` area and its navigation entry exist | Assumed from M012 (#73) | Journal pages | M013 adds an entry that leads to the journal only |
 | D11 | `no-store` and the privacy-safe request log are general rather than M010-specific | Partly planned by M011 and assumed from M012 (#72) | Routes, pages | M013 adds journal equivalents |
 | D12 | One consistent read-snapshot port serves several reads | Assumed from M012 (#66) | Package composer | M013 adds the port |
 | D13 | ADR-012 and ADR-013 are accepted | Assumed from M012 | ADR-014 | ADR-014 is renumbered or its references change |
+| D14 | Period results, the reserve and goal progress state which activity the product cannot record: withdrawals, income, and standalone fees and taxes | Assumed from M012 (gate 21) | A8 | The package states the limitation itself, or drops it if the workflows exist by then |
 
 ## Decisions and decision gates
 
 Every gate below is open. "Recommended" is the planner's proposal and "Blocks"
-names the child issue that cannot be written safely without an answer.
+names the child issue that cannot be written safely without an answer. The
+sections after the gates describe the recommended answers. A different answer
+changes those sections, ADR-014 and the affected issues before acceptance.
+
+These gates matter most, because they are costly to reverse or decide what leaves
+the household's control: A1, A4, A5, A9, J4 and J11. Two pairs must be answered
+together: A2 with J7, and J4 with M012 gates 27 and 28.
 
 ### Agent boundary gates
 
@@ -186,7 +197,12 @@ The whole file is limited to 2 MiB. A selection over any bound is refused with a
 stable code that names the region. Nothing is truncated.
 
 One as-of date governs the package. It cannot be in the future, and no selected
-date range may end after it.
+date range may end after it. The performance period ends on it.
+
+A package always covers the whole household. M012 defines allocation, reserve and
+performance for the household only (D6, D7), so a portfolio package would have
+gaps that are easy to misread. A portfolio scope can be added later as a minor
+version.
 
 **Reason.** Summaries answer most allocation questions with the least detail. A
 silently shortened list looks complete, so refusal is safer. The 500-line limit
@@ -261,10 +277,10 @@ authentication. The wording must not claim otherwise.
 
 #### A6. What the release record keeps, and for how long
 
-**Recommended.** Keep an immutable record of each release with no expiry: identity, UTC time,
-contract version, as-of date, scope, regions and date ranges, the journal-text
-choice, destination, acknowledgement, content fingerprint, file SHA-256 and byte
-length. Allow one optional destination label of up to 64 characters, such as the
+**Recommended.** Keep an immutable record of each release, with no expiry. It
+holds identity, UTC time, contract version, as-of date, scope, regions and date
+ranges, the journal-text choice, destination, acknowledgement, content
+fingerprint, file SHA-256 and byte length. Allow one optional destination label of up to 64 characters, such as the
 name of a service. Do not store the content.
 
 **Reason.** The record answers what was disclosed, when and where, and it can
@@ -279,6 +295,10 @@ which a file cannot report.
 
 **Cost.** If the file is lost, later backdated entries can make its exact
 figures impossible to rebuild.
+
+**Limit.** The preview shows the exact content, so a person can copy it from the
+page without a release, as they can copy any other page. The record covers
+released files only, and the page says so.
 
 **Blocks** #83.
 
@@ -315,6 +335,10 @@ alter a record that is meant to be exact.
   raises the major.
 - Unknown, unavailable, not included, not applicable and zero are five
   different states.
+- A region repeats the known limits of its source as stable codes. In particular
+  it says that withdrawals, income, and standalone fees and taxes cannot be
+  recorded (D14), because a reader who does not know this will misjudge the
+  reserve and every return.
 
 **Reason.** Common JSON parsers lose precision on integers above 2^53, which raw
 E8 values can exceed, and scaled integers are easy to misread. OPS-011 allows
@@ -417,7 +441,10 @@ A corrective revision says what happens to the context:
 The page preselects "keep".
 
 The copy is labeled as a non-authoritative snapshot, and no calculation reads
-it. This must get the same answer as M012's stored monthly review (D3, D4).
+it. This must get the same answer as M012's stored monthly review (D3, D4). One
+difference is deliberate: a review is derived again whenever it is opened, while a
+decision derives a fresh valuation only on request, because it records a moment
+and is never "stale".
 
 **Reason.** M011 derives valuations on request and gives them no stored identity.
 A backfilled quote or a backdated posting changes a repeated result, so inputs
@@ -503,8 +530,8 @@ text.
 
 **Recommended.** Append-only outcome reviews. Each names the revision it
 assessed and one code: `AS_EXPECTED`, `PARTLY_AS_EXPECTED`, `NOT_AS_EXPECTED` or
-`INCONCLUSIVE`. A review can be corrected by one superseding review with a
-reason. Any disposition can be reviewed, including `NO_ACTION`.
+`INCONCLUSIVE`. A review can be corrected by one superseding review that names it
+and gives a reason. Any disposition can be reviewed, including `NO_ACTION`.
 
 **Reason.** Codes allow filtering without implying a computed result. A decision
 to do nothing also has an outcome.
@@ -626,6 +653,7 @@ outcomes), #80 (routes), #81 (pages), #82 (package), #83 (release) and #84
 
 - Any agent write, proposal import, approval queue, draft command or prefilled
   transaction form.
+- Packages for one portfolio.
 - Model calls, API keys, outbound requests, agent endpoints and MCP servers.
 - New analytics, and any second calculation of an existing figure.
 - Gain or performance attributed to a decision.
@@ -697,6 +725,10 @@ outcomes), #80 (routes), #81 (pages), #82 (package), #83 (release) and #84
 
 - The composer reads all selected regions from one consistent read-only SQLite
   snapshot. A concurrent posting appears in every region or in none.
+- Later facts do not leak into an earlier as-of date. Reconciliation includes runs
+  whose evidence date is on or before it. Decision history leaves out outcome
+  reviews dated after it and links to transactions executed after it. As in M011,
+  facts recorded later but dated earlier are included.
 - It reuses the derivations behind the existing use cases. It contains no
   financial arithmetic of its own beyond exact unit conversion to decimal text.
 - A region that was not selected is listed as not included. A region that cannot
@@ -705,28 +737,31 @@ outcomes), #80 (routes), #81 (pages), #82 (package), #83 (release) and #84
 - Equal ledger state, selection and method versions give an identical content
   fingerprint after a restart. The fingerprint covers all content except the
   package identity and generation time.
-- Nothing in the content depends on the day it is generated. Due state, for
-  example, is evaluated at the package's as-of date.
+- Apart from those two values, nothing in the content depends on when it is
+  generated. Regions carry no derivation time, and due state is evaluated at the
+  package's as-of date.
 - Composing writes nothing.
 
 ### Releasing a package
 
 - Select and preview are GETs that write nothing. Their URLs hold dates, region
-  codes and a portfolio identity only.
-- The preview shows the exact JSON that would be released.
+  codes and the journal-text choice only.
+- The preview shows the exact JSON that would be released. The package identity
+  and generation time are shown as placeholders, because release assigns them.
 - Release is an antiforgery-protected POST with a page-issued retry key, the
   previewed fingerprint, the destination and, for a hosted service, the
   acknowledgement. The server composes again. If the fingerprint differs, it
   stores nothing and asks for a new review.
 - On success it commits the release record and redirects to that record, as
-  ADR-008 requires for every state-changing form. No package byte leaves before
+  ADR-008 requires for every state-changing form. No package file is sent before
   the commit.
 - The record page offers the download. The server composes the file again with the
   stored identity and time, and sends it only when its SHA-256 equals the stored
   one. If the ledger has changed since, it refuses and points to a new release.
   An old consent is therefore never used for different content.
-- A repeated submit with the same key returns the same record. The same key with
-  a different selection, fingerprint or destination is a conflict.
+- The server looks up the retry key before it composes. A repeated submit returns
+  the same record, even if the ledger has changed since. The same key with a
+  different selection, fingerprint, destination or label is a conflict.
 - History says that a record proves approval and release by the application. It
   does not prove that the file was downloaded, sent or read.
 
@@ -753,8 +788,8 @@ outcomes), #80 (routes), #81 (pages), #82 (package), #83 (release) and #84
   from deterministic code and names its method, date and completeness.
 - Unknown is not zero, and unavailable is not empty.
 - No binary floating point touches a financial value.
-- Domain, Application, Infrastructure and UI reference no LLM, agent or MCP
-  library. The host makes no outbound request.
+- No project references an LLM, agent or MCP library. The host makes no outbound
+  request.
 - Nothing in M013 changes loopback hosting, readiness modes, or the rule that
   only `Ready` maps these pages and routes.
 
@@ -780,6 +815,8 @@ All sit under `/api/households/{householdId}/decisions` in a `Ready` host.
   time and identity, all descending.
 - Record, revise and review require exactly one `Idempotency-Key`. Links are
   idempotent by nature. POST bodies are JSON within the existing 64 KiB bound.
+- Detail and revision reads accept `includeFreshValuation=true`, which derives the
+  stored query again. The default is false.
 - List items hold the question, dates, disposition, origin, due state and counts.
   Other text appears only in detail and revision reads.
 - The follow-up entries of a decision are returned as a count and the first 50.
@@ -828,7 +865,8 @@ synthetic outline shows the shape, not every field:
       "asOf": "2030-01-31",
       "method": { "code": "EXAMPLE_VALUATION", "version": 1 },
       "completeness": "PARTIAL",
-      "issues": ["MISSING_PRICE"],
+      "issues": ["EXAMPLE_MISSING_PRICE"],
+      "limits": ["EXAMPLE_WITHDRAWALS_NOT_RECORDABLE"],
       "total": null,
       "knownSubtotal": { "amount": "1000.00", "currency": "TRY" }
     },
@@ -908,14 +946,14 @@ their final names may change in review.
 7. Every journal use case is reachable through one documented route and one page
    path, in `Ready` only.
 8. A package contains exactly the selected regions. Every figure equals its
-   source use case and names its method, date and completeness. Unknown,
-   unavailable, not included, not applicable and zero stay distinct.
+   source use case and names its method, date, completeness and known limits.
+   Unknown, unavailable, not included, not applicable and zero stay distinct.
 9. All regions of a package reflect one ledger state, and equal state gives an
    equal fingerprint.
 10. No excluded field appears in a package. Journal text appears only after
     opt-in and only in fields marked untrusted.
 11. A selection over a bound is refused and never truncated.
-12. No package byte is sent without a committed release record and an explicit
+12. No package file is sent without a committed release record and an explicit
     destination. A hosted destination also needs the acknowledgement. Changed
     content is refused until it is reviewed again.
 13. Release history shows what was released, when and for which declared
@@ -955,13 +993,14 @@ their final names may change in review.
   review, an inconclusive review, and paging across midnight.
 - Package: each region equals its use case; every state stays distinct; each
   bound refuses at one over; a value above 2^53 raw units survives exactly; a
-  range that ends after the as-of date is refused.
+  range that ends after the as-of date is refused; an outcome review or linked
+  transaction after the as-of date is left out; and source limits are repeated.
 - A canary test fills every text, name and household-chosen code field with a
   marker and finds none in the default package. With the opt-in, only journal
   markers appear.
 - A golden synthetic package fails on any shape change without a version change.
-- Release: missing destination or acknowledgement, changed content, replay, and
-  key conflict.
+- Release: missing destination or acknowledgement, changed content, replay before
+  and after a ledger change, and key conflict.
 
 ### Infrastructure
 
@@ -992,8 +1031,8 @@ their final names may change in review.
 
 ### Architecture
 
-- Domain, Application, Infrastructure and UI reference no LLM, agent or MCP
-  assembly, following `LocalDataBoundaryTests`.
+- No project references an LLM, agent or MCP assembly, following
+  `LocalDataBoundaryTests`.
 - No analytic code depends on the journal or release types.
 
 ## Verification commands
@@ -1072,6 +1111,9 @@ docs(state): record verified M013 checkpoint
 - **The shared snapshot is unproven.** The composer needs a read transaction that
   does not take the write lock. #82 must show that existing read stores work
   inside it before building regions on top.
+- **Composing may be slow.** Preview, release and download each derive the package.
+  M012 allows a time-weighted return to value up to 400 dates and has not measured
+  it. #82 must measure the largest selection before the bounds are fixed.
 - **Rollback.** All migrations are additive. If one fails, stop the host and
   follow the accepted restore path with the verified pre-migration backup and the
   matching earlier application version. Entries written after that backup would be lost,
