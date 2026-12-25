@@ -4,6 +4,7 @@ using WealthLedger.Application.PhysicalGold;
 using WealthLedger.Domain.Common;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.ValueObjects;
+using WealthLedger.UI.Presentation;
 
 namespace WealthLedger.UI.Pages.Record;
 
@@ -604,9 +605,12 @@ internal static class PhysicalGoldFormMapper
             StringComparison.Ordinal)
             ? form.CustomFinenessPermille
             : form.FinenessChoice;
-        if (!TryParseDecimal(source, out var permille)
-            || permille <= 0
-            || permille > 1_000)
+        if (!ExactDecimalInput.TryParseScaled(
+                source,
+                ExactDecimalInput.PerMilleFractionDigits,
+                allowSign: true,
+                out var ppm)
+            || ppm is <= 0 or > Fineness.MaximumPpm)
         {
             errors.Add(new(
                 nameof(form.FinenessChoice),
@@ -614,26 +618,7 @@ internal static class PhysicalGoldFormMapper
             return null;
         }
 
-        try
-        {
-            var scaled = checked(permille * 1_000m);
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                throw new ArgumentException("Fineness is more precise than ppm.");
-            }
-
-            return new Fineness(checked((int)scaled));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException
-                  or OverflowException
-                  or DomainRuleViolationException)
-        {
-            errors.Add(new(
-                nameof(form.FinenessChoice),
-                "Gold_Validation_Fineness"));
-            return null;
-        }
+        return new Fineness((int)ppm);
     }
 
     private static CurrencyNavigationItem? ResolveCurrency(
@@ -720,24 +705,14 @@ internal static class PhysicalGoldFormMapper
         string fieldName,
         ICollection<PhysicalGoldFormError> errors)
     {
-        if (!TryParseDecimal(value, out var parsed) || parsed <= 0)
+        if (!ExactDecimalInput.TryParseRawE8(value, out var rawE8)
+            || rawE8 <= 0)
         {
             errors.Add(new(fieldName, "Gold_Validation_Quantity"));
             return null;
         }
 
-        try
-        {
-            return Quantity.FromDecimal(parsed);
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException
-                  or OverflowException
-                  or DomainRuleViolationException)
-        {
-            errors.Add(new(fieldName, "Gold_Validation_Quantity"));
-            return null;
-        }
+        return Quantity.FromRaw(rawE8);
     }
 
     private static int? ParsePositiveInt(
@@ -771,27 +746,16 @@ internal static class PhysicalGoldFormMapper
         }
 
         if (currency is null
-            || !TryParseDecimal(value, out var parsed)
-            || parsed <= 0)
+            || !ExactDecimalInput.TryParseRawE8(value, out var rawE8)
+            || rawE8 <= 0)
         {
             errors.Add(new(fieldName, "Gold_Validation_Price"));
             return null;
         }
 
-        try
-        {
-            return UnitPrice.FromDecimal(
-                parsed,
-                new CurrencyCode(currency.Code));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException
-                  or OverflowException
-                  or DomainRuleViolationException)
-        {
-            errors.Add(new(fieldName, "Gold_Validation_Price"));
-            return null;
-        }
+        return UnitPrice.FromRaw(
+            rawE8,
+            new CurrencyCode(currency.Code));
     }
 
     private static Money? ParsePositiveMoney(
@@ -801,65 +765,19 @@ internal static class PhysicalGoldFormMapper
         ICollection<PhysicalGoldFormError> errors)
     {
         if (currency is null
-            || !TryParseDecimal(value, out var parsed)
-            || parsed <= 0)
+            || !ExactDecimalInput.TryParseScaled(
+                value,
+                currency.MinorUnitDigits,
+                allowSign: true,
+                out var minorUnits)
+            || minorUnits <= 0)
         {
             errors.Add(new(fieldName, "Gold_Validation_Amount"));
             return null;
         }
 
-        try
-        {
-            var scaled = checked(parsed * PowerOfTen(currency.MinorUnitDigits));
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                throw new ArgumentException("Money exceeds currency precision.");
-            }
-
-            return Money.FromMinorUnits(
-                checked((long)scaled),
-                new CurrencyCode(currency.Code));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            errors.Add(new(fieldName, "Gold_Validation_Amount"));
-            return null;
-        }
-    }
-
-    private static bool TryParseDecimal(string? value, out decimal parsed)
-    {
-        parsed = 0;
-        var normalized = value?.Trim();
-        if (string.IsNullOrWhiteSpace(normalized)
-            || normalized.Contains('e', StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains(' ')
-            || normalized.Contains('.') && normalized.Contains(','))
-        {
-            return false;
-        }
-
-        return decimal.TryParse(
-            normalized.Replace(',', '.'),
-            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture,
-            out parsed);
-    }
-
-    private static long PowerOfTen(int exponent)
-    {
-        if (exponent is < 0 or > 8)
-        {
-            throw new ArgumentOutOfRangeException(nameof(exponent));
-        }
-
-        long result = 1;
-        for (var index = 0; index < exponent; index++)
-        {
-            result = checked(result * 10);
-        }
-
-        return result;
+        return Money.FromMinorUnits(
+            minorUnits,
+            new CurrencyCode(currency.Code));
     }
 }

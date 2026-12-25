@@ -3,6 +3,7 @@ using WealthLedger.Application.FundTrades;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.ValueObjects;
+using WealthLedger.UI.Presentation;
 
 namespace WealthLedger.UI.Pages.Record;
 
@@ -446,24 +447,15 @@ internal static class FundTradeFormMapper
         string fieldName,
         ICollection<FundTradeFormError> errors)
     {
-        if (!TryParseDecimal(value, out var parsed) || parsed <= 0)
+        if (!ExactDecimalInput.TryParseRawE8(value, out var rawE8)
+            || rawE8 <= 0)
         {
             errors.Add(new(fieldName, "Fund_Validation_Quantity"));
 
             return null;
         }
 
-        try
-        {
-            return Quantity.FromDecimal(parsed);
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            errors.Add(new(fieldName, "Fund_Validation_Quantity"));
-
-            return null;
-        }
+        return Quantity.FromRaw(rawE8);
     }
 
     private static UnitPrice? ParsePositiveUnitPrice(
@@ -477,26 +469,17 @@ internal static class FundTradeFormMapper
             return null;
         }
 
-        if (!TryParseDecimal(value, out var parsed) || parsed <= 0)
+        if (!ExactDecimalInput.TryParseRawE8(value, out var rawE8)
+            || rawE8 <= 0)
         {
             errors.Add(new(fieldName, "Fund_Validation_Price"));
 
             return null;
         }
 
-        try
-        {
-            return UnitPrice.FromDecimal(
-                parsed,
-                new CurrencyCode(currency.Code));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            errors.Add(new(fieldName, "Fund_Validation_Price"));
-
-            return null;
-        }
+        return UnitPrice.FromRaw(
+            rawE8,
+            new CurrencyCode(currency.Code));
     }
 
     private static Money? ParsePositiveMoney(
@@ -510,79 +493,24 @@ internal static class FundTradeFormMapper
             return null;
         }
 
-        if (!TryParseDecimal(value, out var parsed) || parsed <= 0)
+        /*
+         * More precision than the currency has is a data error rather than
+         * something to round away silently.
+         */
+        if (!ExactDecimalInput.TryParseScaled(
+                value,
+                currency.MinorUnitDigits,
+                allowSign: true,
+                out var minorUnits)
+            || minorUnits <= 0)
         {
             errors.Add(new(fieldName, "Fund_Validation_Amount"));
 
             return null;
         }
 
-        try
-        {
-            var scaled =
-                checked(parsed * PowerOfTen(currency.MinorUnitDigits));
-
-            /*
-             * More precision than the currency has is a data error rather
-             * than something to round away silently.
-             */
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                errors.Add(new(fieldName, "Fund_Validation_Amount"));
-
-                return null;
-            }
-
-            return Money.FromMinorUnits(
-                checked((long)scaled),
-                new CurrencyCode(currency.Code));
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            errors.Add(new(fieldName, "Fund_Validation_Amount"));
-
-            return null;
-        }
-    }
-
-    private static bool TryParseDecimal(string? value, out decimal parsed)
-    {
-        parsed = 0;
-        var normalized = value?.Trim();
-
-        if (string.IsNullOrWhiteSpace(normalized)
-            || normalized.Contains('e', StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains(' ')
-            || normalized.Contains('.') && normalized.Contains(','))
-        {
-            return false;
-        }
-
-        // Turkish keyboards produce a comma; both separators are accepted.
-        normalized = normalized.Replace(',', '.');
-
-        return decimal.TryParse(
-            normalized,
-            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture,
-            out parsed);
-    }
-
-    private static long PowerOfTen(int exponent)
-    {
-        if (exponent is < 0 or > 8)
-        {
-            throw new ArgumentOutOfRangeException(nameof(exponent));
-        }
-
-        long result = 1;
-
-        for (var index = 0; index < exponent; index++)
-        {
-            result = checked(result * 10);
-        }
-
-        return result;
+        return Money.FromMinorUnits(
+            minorUnits,
+            new CurrencyCode(currency.Code));
     }
 }

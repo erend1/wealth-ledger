@@ -1,6 +1,7 @@
 using System.Globalization;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Application.Navigation;
+using WealthLedger.UI.Presentation;
 
 namespace WealthLedger.UI.Pages.Reconcile;
 
@@ -34,8 +35,6 @@ public sealed record ObservationFormError(string Field, string ResourceKey);
 /// </remarks>
 public static class ObservationFormMapper
 {
-    private const decimal RawE8Scale = 100_000_000m;
-
     public static bool TryMap(
         ObservationForm form,
         ScopeChoices choices,
@@ -133,64 +132,16 @@ public static class ObservationFormMapper
     }
 
     /// <summary>
-    /// Parses an exact decimal in the asset's unit into signed raw E8 with
-    /// checked arithmetic. More than eight decimal places is refused, never
+    /// Parses an exact decimal in the asset's unit into signed raw E8. A
+    /// nonzero digit beyond the eighth decimal place is refused, never
     /// rounded.
     /// </summary>
     public static bool TryParseRawE8(
         string? value,
         bool allowNegative,
         out long rawE8)
-    {
-        rawE8 = 0;
-        var normalized = value?.Trim();
-
-        if (string.IsNullOrWhiteSpace(normalized)
-            || normalized.Contains('e', StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains(' ')
-            || (normalized.Contains('.') && normalized.Contains(',')))
-        {
-            return false;
-        }
-
-        normalized = normalized.Replace(',', '.');
-
-        // decimal parsing rounds past about 28 significant digits, so the
-        // eight-place limit is checked on the text before any parsing.
-        var separator = normalized.IndexOf('.', StringComparison.Ordinal);
-
-        if (separator >= 0 && normalized.Length - separator - 1 > 8)
-        {
-            return false;
-        }
-
-        if (!decimal.TryParse(
-                normalized,
-                NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-                CultureInfo.InvariantCulture,
-                out var parsed)
-            || (!allowNegative && parsed < 0))
-        {
-            return false;
-        }
-
-        try
-        {
-            var scaled = checked(parsed * RawE8Scale);
-
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                return false;
-            }
-
-            rawE8 = checked((long)scaled);
-            return true;
-        }
-        catch (OverflowException)
-        {
-            return false;
-        }
-    }
+        => ExactDecimalInput.TryParseRawE8(value, out rawE8)
+           && (allowNegative || rawE8 >= 0);
 
     private static Guid? ParseSelection(
         string? value,
