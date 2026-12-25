@@ -686,12 +686,15 @@ for one page load and could show an old total as current.
   weight: `value x 10,000` against `bound x total`. Displayed weights are rounded
   half-even to basis points and are not adjusted to sum to 10,000. Deviation is the
   displayed weight minus the target.
+- A value equal to a bound is within the range. Weights need no policy; status and
+  deviation do.
 - An incomplete valuation, a negative line, or a total of zero or less gives no
   weights.
 - The reserve values each eligible asset once, on its available quantity, with the
   M011 mark. The unsettled amount is the value before the deduction minus the
   available value, so the figures add up. The reserve needs only its own assets, so
-  a missing gold quote does not block it.
+  a missing gold quote does not block it. A missing or stale quote for an eligible
+  asset that is held withholds the whole reserve.
 - Progress is calculated only for goals whose version in effect is Active. An
   incomplete valuation of the goal's scope, or a value of zero or less, gives no
   percentage. The result also shows how much of the value is base-currency cash and
@@ -720,13 +723,15 @@ for one page load and could show an old total as current.
 
 | Effective transaction | Treatment |
 |---|---|
-| Contribution, Withdrawal | External flow, converted at the rate selected for its execution date |
+| Contribution, Withdrawal, in cash or foreign cash | External flow, converted at the rate selected for its execution date |
 | OpeningBalance | Its own line, at the mark for its execution date |
 | Buy, Sell, Transfer | Internal, no flow; recorded costs count |
-| Dividend, Income | Income |
-| Fee, Tax | Cost |
-| Adjustment, Expense, CorporateAction, or any trade across currencies | `UNSUPPORTED_EFFECT`, and no result |
+| Dividend, Income, in cash or foreign cash | Income |
+| Fee, Tax, in cash or foreign cash | Cost |
+| Adjustment, Expense, CorporateAction, any type above in another asset, or any trade across currencies | `UNSUPPORTED_EFFECT`, and no result |
 
+- A gold trade paid in a foreign currency is a trade across currencies here, because
+  M011 quotes gold in the household base currency.
 - A reversed original and its reversal are both left out.
 - `AdditionalCashOutflow`, `IncludedInConsideration` and `WithheldFromProceeds`
   count once each as costs. `InformationalOnly` never counts, and spread is not a
@@ -812,7 +817,8 @@ Names are proposals. Each is stable text, with its own test.
   - realized and unrealized gain per currency, with coverage;
   - both returns, for the period and annualized;
   - reserve available and minimum;
-  - value, weight and status per family; and
+  - value, weight and status per family, and whether the single-asset limit is met;
+    and
   - value and progress per goal.
 
   A withheld figure is stored as absent, with its reason code.
@@ -959,6 +965,8 @@ only in the `Ready` branch of `Program.cs`.
   progress as integer basis points, returns as signed raw E8 fractions, dates as ISO
   dates, and enums as stable codes. No JSON value is binary floating point.
 - Every nullable figure has its coverage or reason code beside it.
+- Every date parameter shown is required. On every route a period starts before it
+  ends and does not end after the operating date.
 - An unknown identity and one from another household return the same error. A
   changed payload under one key, a stale expected version, a changed review and an
   occupied supersession each have their own stable conflict code.
@@ -1008,7 +1016,8 @@ are **new**, and their names are proposals.
   keys are restrictive. Reviewed facts are typed columns and child rows, not a
   serialized document, so constraints can check them.
 - SQLite guards refuse updates and deletes, version gaps, decreasing effective
-  dates, a version after a final goal status, a second Active goal in one scope,
+  dates, a version after a final goal status, a second Active goal in one scope on
+  any date (gate 1),
   weights outside their range, cross-household references, a second successor of one
   review, and a review whose next date is not later.
 - The insert of a policy or review receipt requires complete child rows, and no
@@ -1057,7 +1066,7 @@ are **new**, and their names are proposals.
     (#66-#69)
 14. Every period result, the reserve and goal progress state that withdrawals, income
     and standalone fees and taxes cannot be recorded yet. No bare zero stands for
-    withdrawals. (#66, #68-#70, #73, #74)
+    withdrawals. (#66-#70, #73, #74)
 15. A review combines the other results from one snapshot without a second formula,
     and separates "never reconciled" from "nothing open". (#70)
 16. A completed review stores exactly the reviewed facts the user confirmed. A result
