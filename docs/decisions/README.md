@@ -16,5 +16,7 @@ cross-cutting proposals that still require human acceptance.
 | ADR-009 | Accepted | Realized lot cost uses deterministic cumulative apportionment and explicit completeness |
 | ADR-010 | Accepted | Physical-gold pieces move beside signed lot allocations and gross quantity drives realized-cost apportionment |
 | [ADR-011](ADR-011-provider-neutral-market-reference-observations.md) | Accepted | Provider-neutral market observations are durable reference evidence for derived dated valuation |
+| [ADR-012](ADR-012-versioned-household-intent.md) | Proposed | Household goals, policy and completed reviews are versioned intent and dated records, separate from the ledger |
+| [ADR-013](ADR-013-gain-attribution-and-return.md) | Proposed | Gain, change in value and return derive from ledger facts and dated marks, with explicit unavailable results |
 
 If a future decision changes one of these, add a new ADR and mark the earlier one Superseded by the new ADR. Do not rewrite accepted history.
