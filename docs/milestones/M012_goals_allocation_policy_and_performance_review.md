@@ -43,8 +43,8 @@ reason.
 ## Current evidence
 
 - **Baseline.** Planned against `origin/main` at `9a8985b`. M010 is the verified
-  checkpoint at `875b5cc`. M011 is In Progress: issue #50 is being implemented
-  and issue #51 has not started. See [PROJECT_STATE](../PROJECT_STATE.md).
+  checkpoint at `875b5cc`. M011 is In Progress: issues #50 and #51
+  are being implemented and neither is on `main`. See [PROJECT_STATE](../PROJECT_STATE.md).
 - **No planning code exists.** Source has no goal, policy, performance or review
   type, table or route. `DATABASE_DESIGN.md`, "Deferred database regions", lists
   "goals and allocation policies". `UX_MVP.md`, "Plan", describes a later
@@ -728,7 +728,7 @@ for one page load and could show an old total as current.
 | Buy, Sell, Transfer | Internal, no flow; recorded costs count |
 | Dividend, Income, in cash or foreign cash | Income |
 | Fee, Tax, in cash or foreign cash | Cost |
-| Adjustment, Expense, CorporateAction, any type above in another asset, or any trade across currencies | `UNSUPPORTED_EFFECT`, and no result |
+| Adjustment, Expense, CorporateAction, a flow, income or fee in an asset that is not cash or foreign cash, or any trade across currencies | `UNSUPPORTED_EFFECT`, and no result |
 
 - A gold trade paid in a foreign currency is a trade across currencies here, because
   M011 quotes gold in the household base currency.
@@ -1193,7 +1193,7 @@ test counts and the criterion-to-test mapping in this document.
 One PR per child issue, in this order. #69 can be left out.
 
 1. `docs(m012): propose goals, policy, and performance contract`
-2. `docs(m012): accept goals, policy, and performance contract` (closes #63)
+2. `docs(m012): accept goals, policy, and performance contract` (ends #63)
 3. `feat(planning): store versioned household goals` (#64)
 4. `feat(planning): store the versioned reserve and allocation policy` (#65)
 5. `feat(planning): derive allocation, reserve, and goal progress` (#66)
@@ -1222,7 +1222,9 @@ One PR per child issue, in this order. #69 can be left out.
   (gate 9) later would change the meaning of stored targets.
 - **M011 may differ.** Its valuation types, snapshot, limits and migration count are
   not on `main`. Compare them before acceptance. M012 needs a calculation that is
-  separate from data loading and a snapshot that other reads can join.
+  separate from data loading and a snapshot that other reads can join. The #51
+  branch provided both when it was read on 2026-12-25, but it was unmerged and can
+  still change.
 - **Speed.** Today runs a valuation per load, a review detail derives two dates, and a
   time-weighted return can value 400 dates. None of this is measured. #69 measures the
   largest case, and the 400-date limit can be lowered.
