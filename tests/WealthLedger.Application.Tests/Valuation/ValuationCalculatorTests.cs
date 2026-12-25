@@ -425,6 +425,7 @@ public sealed class ValuationCalculatorTests
         AssertInconsistent([Priced(fund, MarketSeriesKind.FundNav, Unit, currency: "USD")]);
         AssertInconsistent([nav.Withdraw(Guid.NewGuid(), "Wrong value", nav.RecordedAtUtc)]);
         AssertInconsistent([nav], householdId: Guid.NewGuid());
+        AssertInconsistent([nav, Fx("USD", Unit)]);
         AssertInconsistent([nav], minorUnitDigits: 9);
 
         void AssertInconsistent(

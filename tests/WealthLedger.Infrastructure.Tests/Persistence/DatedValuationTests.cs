@@ -178,6 +178,7 @@ public sealed class DatedValuationTests
     public async Task ConcurrentWrites_AreSeenByTheNextReadOnly()
     {
         await using var database = await SeedHoldingsAsync();
+        Assert.Equal("wal", await database.ExecuteScalarAsync("PRAGMA journal_mode;"));
         _ = await PriceAsync(database, Market.Fund, AsOf, 10 * Unit);
 
         // Both writes commit after the snapshot's first read and before its
@@ -208,6 +209,34 @@ public sealed class DatedValuationTests
             => (
                 result.Lines.Single(line => line.AssetCode == "TRY_CASH").AmountMinorUnits,
                 result.Lines.Single(line => line.AssetCode == "GOLD_TEST").AmountMinorUnits);
+    }
+
+    // A restored database is in DELETE mode, where readers block a commit.
+    [Fact]
+    public async Task InDeleteJournalMode_AWriteWaitsForTheSnapshotToEnd()
+    {
+        await using var database = await SeedHoldingsAsync();
+        Assert.Equal(
+            "delete",
+            await database.ExecuteScalarAsync("PRAGMA journal_mode = DELETE;"));
+        await using var context = database.CreateContext();
+        Task<Guid>? write = null;
+
+        var inside = await new EfCoreReadSnapshot(context).ReadAsync(async token =>
+        {
+            _ = await context.MarketObservations.CountAsync(token);
+            write = Task.Run(() => PriceAsync(database, Market.Fund, AsOf, Unit), token);
+
+            // Well below the five-second busy timeout of the writer.
+            await Task.WhenAny(write, Task.Delay(TimeSpan.FromSeconds(1), token));
+            Assert.False(write.IsCompleted);
+
+            return await context.MarketObservations.CountAsync(token);
+        });
+        _ = await write!;
+
+        Assert.Equal(0, inside);
+        Assert.Equal(1, await context.MarketObservations.CountAsync());
     }
 
     [Fact]

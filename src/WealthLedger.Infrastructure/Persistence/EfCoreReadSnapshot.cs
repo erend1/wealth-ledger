@@ -12,6 +12,9 @@ namespace WealthLedger.Infrastructure.Persistence;
 /// the write lock. A deferred one takes only a read lock, at its first query,
 /// and SQLite then shows that same state until the transaction ends. It covers
 /// every store that shares this scope's <see cref="WealthLedgerDbContext"/>.
+/// In WAL mode another connection can commit meanwhile. A restored database is
+/// in DELETE mode, where a commit waits for the snapshot to end and fails as
+/// busy after its timeout, so keep the work inside a snapshot short.
 /// </remarks>
 public sealed class EfCoreReadSnapshot : IReadSnapshot
 {

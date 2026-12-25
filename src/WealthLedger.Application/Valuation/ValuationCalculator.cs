@@ -39,9 +39,18 @@ internal static class ValuationCalculator
             throw ValuationException.InputInconsistent();
         }
 
-        var observations = IndexObservations(inputs);
+        var requirements = inputs.Holdings
+            .Select(holding => ValuationRequirement.For(
+                holding,
+                inputs.Scope.BaseCurrency))
+            .ToArray();
+        var observations = IndexObservations(inputs, requirements);
         var lines = inputs.Holdings
-            .Select(holding => CalculateLine(inputs, holding, observations))
+            .Zip(requirements, (holding, requirement) => CalculateLine(
+                inputs,
+                holding,
+                requirement,
+                observations))
             .ToArray();
         var known = lines.Where(line => line.AmountMinorUnits is not null).ToArray();
         var sum = (long)known.Aggregate(
@@ -75,11 +84,9 @@ internal static class ValuationCalculator
     private static ValuationLine CalculateLine(
         ValuationInputs inputs,
         ValuationHolding holding,
+        ValuationRequirement requirement,
         IReadOnlyDictionary<MarketSeries, MarketObservation> observations)
     {
-        var requirement = ValuationRequirement.For(
-            holding,
-            inputs.Scope.BaseCurrency);
         var issues = new List<string>();
 
         if (!requirement.IsSupported)
@@ -209,14 +216,19 @@ internal static class ValuationCalculator
     // The store owns the selection. A result it should not have returned is
     // refused here instead of being marked against.
     private static Dictionary<MarketSeries, MarketObservation> IndexObservations(
-        ValuationInputs inputs)
+        ValuationInputs inputs,
+        IEnumerable<ValuationRequirement> requirements)
     {
+        var required = requirements
+            .SelectMany(requirement => requirement.Series)
+            .ToHashSet();
         var result = new Dictionary<MarketSeries, MarketObservation>();
 
         foreach (var observation in inputs.Observations)
         {
             if (observation.HouseholdId != inputs.HouseholdId
                 || observation.EffectiveDate > inputs.AsOf
+                || !required.Contains(observation.Series)
                 || !result.TryAdd(observation.Series, observation))
             {
                 throw ValuationException.InputInconsistent();

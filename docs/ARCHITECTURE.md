@@ -275,14 +275,16 @@ snapshot and separates loading from arithmetic:
 
 - `IReadSnapshot` is an Application port. Infrastructure holds one deferred
   SQLite read transaction on the scope's `DbContext`, so every store of that
-  scope sees the same committed state. It takes no write lock. A nested call
-  joins the open snapshot, so a later slice can value several dates, or add
-  other reads, inside one.
+  scope sees the same committed state. It takes no write lock, but in DELETE
+  journal mode, which a restored database uses, another connection's commit
+  waits until the snapshot ends. A nested call joins the open snapshot, so a
+  later slice can value several dates, or add other reads, inside one.
 - Holdings come from the M010 inventory derivation, never from a second query
   over ledger entries. Gold fine weight is summed over the lots held in the
   selected scope, and those lots must explain every gold position exactly.
 - The observation store owns the selection of the latest eligible revision. The
-  calculation refuses a selection it could not have asked for.
+  calculation refuses an observation of another household, a later date, or a
+  series no line needs, and a second one for the same series.
 - The calculation keeps each line as one exact fraction of unbounded integers
   and rounds it once, midpoint-to-even, to household minor units. The total is
   the sum of the rounded lines. `MethodCode` and `FreshnessPolicyCode` version
