@@ -47,7 +47,7 @@ reason.
 
 ## Current evidence
 
-- **Baseline.** Planned against `origin/main` at `9a8985b`. M010 is the verified
+- **Baseline.** Planned against `origin/main` at `0fa76a3`. M010 is the verified
   checkpoint at `875b5cc`. M011 is In Progress: issues #50 and #51
   are being implemented and neither is on `main`. See [PROJECT_STATE](../PROJECT_STATE.md).
 - **No planning code exists.** Source has no goal, policy, performance or review
@@ -1132,8 +1132,8 @@ tables are **new**, and their names are proposals.
     fails, and shows no return percentage. (#74)
 23. All M012 commands leave ledger, lot, evidence, reconciliation and observation rows
     unchanged, and the M002-M011 contract tests pass. (#75)
-24. A database at the last migration before M012 upgrades, goes back and forward again, and
-    keeps its schema objects, rows and derivations. A verified backup restores to an
+24. A database at the last migration before M012 upgrades, goes back and forward again,
+    and keeps its schema objects, rows and derivations. A verified backup restores to an
     isolated target, and a fresh process returns the same goals, policies, analytics
     and reviews. (#75)
 25. The full suite, the format check and the EF pending-model check pass, and the
