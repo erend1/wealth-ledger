@@ -167,7 +167,7 @@ public sealed partial class EfCoreLedgerPostingStore
         catch (DbUpdateException exception)
             when (
                 writingReceipt
-                && IsUniqueConstraintViolation(
+                && SqliteKeyCollision.IsKeyCollision(
                     exception))
         {
             _dbContext.ChangeTracker.Clear();
@@ -449,20 +449,6 @@ public sealed partial class EfCoreLedgerPostingStore
                 DateTime.SpecifyKind(
                     row.CreatedAtUtc,
                     DateTimeKind.Utc)));
-    }
-
-    private static bool IsUniqueConstraintViolation(
-        DbUpdateException exception)
-    {
-        if (exception.InnerException
-            is not SqliteException sqliteException)
-        {
-            return false;
-        }
-
-        return sqliteException.SqliteErrorCode == 19
-            && sqliteException.SqliteExtendedErrorCode
-                is 1555 or 2067;
     }
 
     private static bool TryGetOpeningBalanceConflictCode(
