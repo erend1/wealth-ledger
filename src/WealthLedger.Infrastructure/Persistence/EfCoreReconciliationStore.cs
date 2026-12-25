@@ -13,8 +13,6 @@ namespace WealthLedger.Infrastructure.Persistence;
 public sealed class EfCoreReconciliationStore : IReconciliationStore
 {
     private const int SqliteConstraint = 19;
-    private const int SqliteConstraintPrimaryKey = 1555;
-    private const int SqliteConstraintUnique = 2067;
 
     private readonly WealthLedgerDbContext _dbContext;
 
@@ -199,7 +197,7 @@ public sealed class EfCoreReconciliationStore : IReconciliationStore
                 resolution);
         }
         catch (DbUpdateException exception)
-            when (IsKeyCollision(exception))
+            when (SqliteKeyCollision.IsKeyCollision(exception))
         {
             _dbContext.ChangeTracker.Clear();
 
@@ -265,14 +263,6 @@ public sealed class EfCoreReconciliationStore : IReconciliationStore
                 exception);
         }
     }
-
-    private static bool IsKeyCollision(DbUpdateException exception)
-        => exception.InnerException is SqliteException
-        {
-            SqliteErrorCode: SqliteConstraint,
-            SqliteExtendedErrorCode:
-                SqliteConstraintPrimaryKey or SqliteConstraintUnique
-        };
 
     /// <summary>
     /// Maps a database guard that fired after Application validation, which

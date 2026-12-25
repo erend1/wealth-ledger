@@ -1,10 +1,7 @@
-using System.Data.Common;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Infrastructure.Persistence;
 using Xunit.Abstractions;
+using static WealthLedger.Infrastructure.Tests.Persistence.QueryPlanCapture;
 
 namespace WealthLedger.Infrastructure.Tests.Persistence;
 
@@ -35,13 +32,7 @@ public sealed class EvidenceQueryPlanTests
                     attachment: EvidenceTestData.PdfUpload()))).EvidenceId;
         }
 
-        var interceptor = new ReaderCommandInterceptor();
-        var options = new DbContextOptionsBuilder<WealthLedgerDbContext>()
-            .UseSqlite(database.ConnectionString)
-            .AddInterceptors(interceptor)
-            .Options;
-
-        await using (var context = new WealthLedgerDbContext(options))
+        var commands = await CaptureAsync(database, async context =>
         {
             var store = new EfCoreEvidenceReadStore(context);
             _ = await store.ListAsync(CoreLedgerTestData.HouseholdId, 51, after: null);
@@ -54,12 +45,12 @@ public sealed class EvidenceQueryPlanTests
                     evidenceId));
             _ = await store.GetAsync(CoreLedgerTestData.HouseholdId, evidenceId);
             _ = await store.ReadAttachmentAsync(CoreLedgerTestData.HouseholdId, evidenceId);
-        }
+        });
 
         // First page, cursor page, detail, detail links, attachment download.
-        Assert.Equal(5, interceptor.Commands.Count);
+        Assert.Equal(5, commands.Count);
 
-        foreach (var captured in interceptor.Commands)
+        foreach (var captured in commands)
         {
             var details = await ExplainAsync(database, captured);
             _output.WriteLine(captured.CommandText);
@@ -73,7 +64,7 @@ public sealed class EvidenceQueryPlanTests
                 detail => detail.Contains("AUTOMATIC", StringComparison.OrdinalIgnoreCase));
         }
 
-        foreach (var listCommand in interceptor.Commands.Take(2))
+        foreach (var listCommand in commands.Take(2))
         {
             var details = await ExplainAsync(database, listCommand);
 
@@ -88,73 +79,14 @@ public sealed class EvidenceQueryPlanTests
         }
 
         Assert.All(
-            interceptor.Commands.Take(4),
+            commands.Take(4),
             captured => Assert.DoesNotContain(
                 "\"Content\"",
                 captured.CommandText,
                 StringComparison.Ordinal));
         Assert.Contains(
             "\"Content\"",
-            interceptor.Commands[^1].CommandText,
+            commands[^1].CommandText,
             StringComparison.Ordinal);
-    }
-
-    private static async Task<IReadOnlyList<string>> ExplainAsync(
-        SqliteTestDatabase database,
-        CapturedCommand captured)
-    {
-        await using var connection = new SqliteConnection(database.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "EXPLAIN QUERY PLAN " + captured.CommandText;
-
-        foreach (var parameter in captured.Parameters)
-        {
-            command.Parameters.AddWithValue(
-                parameter.Name,
-                parameter.Value ?? DBNull.Value);
-        }
-
-        var details = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            details.Add(reader.GetString(3));
-        }
-
-        return details;
-    }
-
-    private sealed record CapturedParameter(string Name, object? Value);
-
-    private sealed record CapturedCommand(
-        string CommandText,
-        IReadOnlyList<CapturedParameter> Parameters);
-
-    private sealed class ReaderCommandInterceptor : DbCommandInterceptor
-    {
-        private readonly List<CapturedCommand> _commands = [];
-
-        internal IReadOnlyList<CapturedCommand> Commands => _commands;
-
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default)
-        {
-            _commands.Add(
-                new CapturedCommand(
-                    command.CommandText,
-                    command.Parameters
-                        .Cast<DbParameter>()
-                        .Select(parameter => new CapturedParameter(
-                            parameter.ParameterName,
-                            parameter.Value))
-                        .ToArray()));
-            return ValueTask.FromResult(result);
-        }
     }
 }
