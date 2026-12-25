@@ -355,6 +355,34 @@ public sealed class MarketObservationUseCaseTests
     }
 
     [Fact]
+    public async Task LostRevisionRace_ReturnsTheWinnerInsteadOfNotCurrent()
+    {
+        var root = (await RecordAsync("key-1")).ObservationId;
+        var replaced = (await ReplaceAsync("replace", root, FundQuote(2))).ObservationId;
+
+        // The same-key winner committed after this request's receipt lookup
+        // and before it read the expected revision.
+        _store.HideReceiptsFromNextLookup = true;
+        Assert.Equal(
+            replaced,
+            (await ReplaceAsync("replace", root, FundQuote(2))).ObservationId);
+
+        _store.HideReceiptsFromNextLookup = true;
+        await Assert.ThrowsAsync<IdempotencyConflictException>(
+            () => WithdrawAsync("replace", root));
+
+        var withdrawn = await WithdrawAsync("withdraw", replaced);
+        _store.HideReceiptsFromNextLookup = true;
+        Assert.Equal(withdrawn, await WithdrawAsync("withdraw", replaced));
+
+        // Without a receipt of its own, a late writer is still refused.
+        var refused = await Assert.ThrowsAsync<MarketObservationException>(
+            () => WithdrawAsync("other", replaced));
+        Assert.Equal(MarketObservationErrorCodes.RevisionNotCurrent, refused.ErrorCode);
+        Assert.Equal(3, _store.Revisions.Count);
+    }
+
+    [Fact]
     public async Task Commands_RequireKeyAndIdentities()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => RecordAsync(" "));
