@@ -49,11 +49,11 @@ internal sealed record ValuationRequirement(
                 priceKind = MarketSeriesKind.EquityClose;
                 break;
 
-            // Gold is quoted once per household, in the household currency.
-            // The contract does not say what that means for a gold asset with
-            // another base currency, so no amount is shown for one.
-            case (AssetType.PhysicalGold, AssetUnit.GrossGram)
-                when currency == householdCurrency:
+            case (AssetType.PhysicalGold, AssetUnit.GrossGram):
+                // The household has one gold quote, already in its own
+                // currency. The asset's currency only says what the gold was
+                // traded in, so it never adds an FX leg.
+                currency = householdCurrency;
                 priceKind = MarketSeriesKind.PhysicalGoldBidAsk;
                 break;
 

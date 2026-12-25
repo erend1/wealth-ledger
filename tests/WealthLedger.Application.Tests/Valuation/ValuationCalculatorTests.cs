@@ -186,25 +186,26 @@ public sealed class ValuationCalculatorTests
         Assert.Null(mixed.KnownSubtotalMinorUnits);
     }
 
-    // Pending an owner decision: the contract does not say how the household
-    // gold quote applies to a gold asset with another base currency.
     [Fact]
-    public void Gold_WithAnotherBaseCurrency_ShowsNoAmount()
+    public void Gold_InAnotherBaseCurrency_UsesTheSameHouseholdQuoteWithoutFx()
     {
-        var gold = Gold(10 * Unit, (10 * Unit, 995_000)) with
-        {
-            AssetBaseCurrency = CurrencyCode.USD
-        };
+        var lira = Gold(10 * Unit, (10 * Unit, 995_000));
+        var dollar = lira with { AssetBaseCurrency = CurrencyCode.USD };
+        var quote = GoldQuote(100 * Unit, 101 * Unit);
 
-        var result = Calculate(
-            [gold],
-            [GoldQuote(100 * Unit, 101 * Unit), Fx("USD", 40 * Unit)]);
-        var line = Assert.Single(result.Lines);
+        var expected = Assert.Single(Calculate([lira], [quote]).Lines);
+        var line = Assert.Single(Calculate([dollar], [quote]).Lines);
 
-        Assert.Null(line.AmountMinorUnits);
-        Assert.Equal([ValuationIssueCodes.AssetShapeUnsupported], line.IssueCodes);
-        Assert.Equal(9.95m, line.FineWeightGrams);
-        Assert.Equal(ValuationCompleteness.Unavailable, result.Completeness);
+        Assert.Equal(99_500, expected.AmountMinorUnits);
+        Assert.Equal(expected.AmountMinorUnits, line.AmountMinorUnits);
+        Assert.Equal("USD", line.AssetBaseCurrencyCode);
+        Assert.Null(line.Fx);
+        Assert.Empty(line.IssueCodes);
+
+        // Without the gold quote, only the price is missing.
+        Assert.Equal(
+            [ValuationIssueCodes.PriceMissing],
+            Assert.Single(Calculate([dollar], []).Lines).IssueCodes);
     }
 
     [Theory]

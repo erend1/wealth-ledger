@@ -363,11 +363,11 @@ Age is the valuation date minus the effective date, in calendar days:
 Weekends and market holidays are not treated differently.
 
 - A holding in the household base currency needs no FX rate, and base cash needs
-  no observation at all. Everything else in a foreign currency needs the direct
-  rate.
-- Physical gold is valued at the bid per fine gram. The ask is kept for
-  inspection. The result is an indicative mark without sale costs or
-  product premiums.
+  no observation at all. Foreign cash, funds and equities need the direct rate.
+- Physical gold is valued at the household's one bid per fine gram, whatever
+  currency the gold asset was traded in, so it needs no FX rate. The ask is kept
+  for inspection. The result is an indicative mark without sale costs or product
+  premiums.
 - A missing or stale observation is never replaced by an acquisition cost, a
   trade price, a reconciliation observation, an inverse rate, or a cross rate.
 - A result can change when it is repeated: a backfill, a correction, a
