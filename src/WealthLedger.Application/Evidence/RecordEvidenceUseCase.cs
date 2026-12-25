@@ -1,3 +1,4 @@
+using WealthLedger.Application.Common;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Domain.Ledger;
@@ -142,13 +143,8 @@ public sealed class RecordEvidenceUseCase
         DateOnly effectiveDate,
         DateTimeOffset recordedAtUtc)
     {
-        var localDate = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(
-                    recordedAtUtc,
-                    _timeProvider.LocalTimeZone)
-                .DateTime);
-
-        if (effectiveDate > localDate)
+        if (effectiveDate
+            > OperatingDate.At(recordedAtUtc, _timeProvider.LocalTimeZone))
         {
             throw EvidenceException.Invalid(
                 EvidenceErrorCodes.EffectiveDateInFuture,

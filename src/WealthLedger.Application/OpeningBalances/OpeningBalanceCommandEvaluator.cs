@@ -1,3 +1,4 @@
+using WealthLedger.Application.Common;
 using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Lots;
 using WealthLedger.Domain.Portfolios;
@@ -90,11 +91,9 @@ internal static class OpeningBalanceCommandEvaluator
                 "Opening-balance quantity must be greater than zero.");
         }
 
-        var currentLocalDate = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(
-                    evaluatedAtUtc,
-                    operatingTimeZone)
-                .DateTime);
+        var currentLocalDate = OperatingDate.At(
+            evaluatedAtUtc,
+            operatingTimeZone);
 
         if (normalizedCommand.AsOfDate > currentLocalDate)
         {

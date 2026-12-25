@@ -1,4 +1,5 @@
-﻿using WealthLedger.Application.Common;
+﻿using System.Globalization;
+using WealthLedger.Application.Common;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Application.FundTrades;
 using WealthLedger.Application.Tests.FundTrades;
@@ -193,6 +194,114 @@ namespace WealthLedger.Application.Tests.CoreLedger
 
             Assert.Contains("same household", exception.Message);
             Assert.Null(store.Transaction);
+            Assert.Equal(0, store.TryCommitCalls);
+        }
+
+        // The host zone decides the operating date, so each case sits on one
+        // side of midnight in UTC or in a zone east or west of it.
+        [Theory]
+        [InlineData("2026-08-24T23:59:59Z", 0, "2026-08-24")]
+        [InlineData("2026-08-25T00:00:00Z", 0, "2026-08-25")]
+        [InlineData("2026-08-24T20:59:59Z", 3, "2026-08-24")]
+        [InlineData("2026-08-24T21:00:00Z", 3, "2026-08-25")]
+        [InlineData("2026-08-25T04:59:59Z", -5, "2026-08-24")]
+        [InlineData("2026-08-25T05:00:00Z", -5, "2026-08-25")]
+        public async Task Contribution_AcceptsTheOperatingDateAndRefusesTheNextDay(
+            string utcNow,
+            int hostOffsetHours,
+            string operatingDate)
+        {
+            var clock = new FixedTimeProvider(
+                DateTimeOffset.Parse(utcNow, CultureInfo.InvariantCulture),
+                TimeZoneInfo.CreateCustomTimeZone(
+                    "Synthetic host zone",
+                    TimeSpan.FromHours(hostOffsetHours),
+                    displayName: null,
+                    standardDisplayName: null));
+            var today = DateOnly.ParseExact(
+                operatingDate,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture);
+
+            var acceptedStore = new StubLedgerSubmissionStore();
+            await new RecordContributionUseCase(
+                    CreateReferenceData(),
+                    acceptedStore,
+                    clock)
+                .ExecuteAsync(
+                    ContributionIdempotencyKey,
+                    CreateContributionCommand() with { ExecutionDate = today });
+
+            Assert.Equal(today, acceptedStore.Transaction?.ExecutionDate);
+            Assert.Equal(1, acceptedStore.TryCommitCalls);
+
+            var refusedStore = new StubLedgerSubmissionStore();
+            var exception = await Assert.ThrowsAsync<ApplicationRuleViolationException>(
+                () => new RecordContributionUseCase(
+                        CreateReferenceData(),
+                        refusedStore,
+                        clock)
+                    .ExecuteAsync(
+                        ContributionIdempotencyKey,
+                        CreateContributionCommand() with
+                        {
+                            ExecutionDate = today.AddDays(1)
+                        }));
+
+            Assert.Contains("future", exception.Message, StringComparison.Ordinal);
+            Assert.Null(refusedStore.Transaction);
+            Assert.Equal(0, refusedStore.TryCommitCalls);
+        }
+
+        [Fact]
+        public async Task Contribution_ReadsTheClockOnce()
+        {
+            var clock = new FixedTimeProvider(RecordedAtUtc);
+            var store = new StubLedgerSubmissionStore();
+
+            await new RecordContributionUseCase(
+                    CreateReferenceData(),
+                    store,
+                    clock)
+                .ExecuteAsync(
+                    ContributionIdempotencyKey,
+                    CreateContributionCommand());
+
+            Assert.Equal(1, clock.UtcNowReads);
+            Assert.Equal(RecordedAtUtc, store.Transaction?.PostedAtUtc);
+            Assert.Equal(RecordedAtUtc, store.AttemptedReceipt?.CreatedAtUtc);
+        }
+
+        [Fact]
+        public async Task Contribution_ReplayOfAFutureDatedReceipt_ReturnsTheOriginal()
+        {
+            // Recorded before the rule existed: the date is still ahead.
+            var command = CreateContributionCommand() with
+            {
+                ExecutionDate = ExecutionDate.AddDays(7)
+            };
+            var originalTransactionId = Guid.Parse(
+                "60000000-0000-0000-0000-000000000003");
+            var store = new StubLedgerSubmissionStore
+            {
+                ExistingReceipt = new LedgerSubmissionReceipt(
+                    new LedgerSubmissionScope(
+                        HouseholdId,
+                        LedgerOperationCodes.RecordContribution,
+                        ContributionIdempotencyKey),
+                    RecordContributionCommandFingerprint.ComputeCurrent(command),
+                    originalTransactionId,
+                    AssetLotId: null,
+                    CreatedAtUtc: RecordedAtUtc)
+            };
+
+            var result = await new RecordContributionUseCase(
+                    CreateReferenceData(),
+                    store,
+                    new FixedTimeProvider(RecordedAtUtc))
+                .ExecuteAsync(ContributionIdempotencyKey, command);
+
+            Assert.Equal(originalTransactionId, result.TransactionId);
             Assert.Equal(0, store.TryCommitCalls);
         }
 
@@ -971,13 +1080,26 @@ namespace WealthLedger.Application.Tests.CoreLedger
         private sealed class FixedTimeProvider : TimeProvider
         {
             private readonly DateTimeOffset _utcNow;
+            private readonly TimeZoneInfo _localTimeZone;
 
-            internal FixedTimeProvider(DateTimeOffset utcNow)
+            internal FixedTimeProvider(
+                DateTimeOffset utcNow,
+                TimeZoneInfo? localTimeZone = null)
             {
                 _utcNow = utcNow;
+                _localTimeZone = localTimeZone ?? TimeZoneInfo.Utc;
             }
 
-            public override DateTimeOffset GetUtcNow() => _utcNow;
+            internal int UtcNowReads { get; private set; }
+
+            public override TimeZoneInfo LocalTimeZone => _localTimeZone;
+
+            public override DateTimeOffset GetUtcNow()
+            {
+                UtcNowReads++;
+
+                return _utcNow;
+            }
         }
     }
 }

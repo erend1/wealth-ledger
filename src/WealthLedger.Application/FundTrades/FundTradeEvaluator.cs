@@ -1,3 +1,4 @@
+using WealthLedger.Application.Common;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Ledger;
@@ -294,11 +295,9 @@ internal static class FundTradeEvaluator
         TimeZoneInfo operatingTimeZone)
     {
         var currentLocalDate =
-            DateOnly.FromDateTime(
-                TimeZoneInfo.ConvertTime(
-                        evaluatedAtUtc,
-                        operatingTimeZone)
-                    .DateTime);
+            OperatingDate.At(
+                evaluatedAtUtc,
+                operatingTimeZone);
 
         if (executionDate > currentLocalDate
             || orderDate > currentLocalDate

@@ -737,6 +737,53 @@ namespace WealthLedger.Application.Tests.CoreLedger
 
         [Fact]
         public async Task
+            Reverse_FutureDatedContribution_KeepsTheOriginalExecutionDate()
+        {
+            // Recorded before contributions refused future dates.
+            var futureDate =
+                DateOnly.FromDateTime(
+                    RecordedAtUtc.UtcDateTime)
+                    .AddDays(7);
+
+            var original =
+                CreatePostedContribution(
+                    executionDate:
+                        futureDate);
+
+            var store =
+                new StubLedgerReversalStore
+                {
+                    TargetIdentity =
+                        new ReversalTargetIdentity(
+                            original.Id,
+                            HouseholdId),
+
+                    Candidate =
+                        CreateEligibleCandidate(
+                            original)
+                };
+
+            await new ReversePostedTransactionUseCase(
+                    store,
+                    new FixedTimeProvider(
+                        RecordedAtUtc))
+                .ExecuteAsync(
+                    IdempotencyKey,
+                    new ReversePostedTransactionCommand(
+                        original.Id,
+                        "Synthetic future-dated mistake."));
+
+            Assert.Equal(
+                1,
+                store.TryCommitCalls);
+
+            Assert.Equal(
+                futureDate,
+                store.AttemptedReversal?.ExecutionDate);
+        }
+
+        [Fact]
+        public async Task
             Reverse_Acquisition_AppendsOppositeAllocationToExistingLot()
         {
             var fixture =
@@ -1754,7 +1801,8 @@ namespace WealthLedger.Application.Tests.CoreLedger
 
         private static LedgerTransaction
             CreatePostedContribution(
-                Guid? transactionId = null)
+                Guid? transactionId = null,
+                DateOnly? executionDate = null)
         {
             return LedgerTransaction.ReconstitutePosted(
                 transactionId
@@ -1767,7 +1815,7 @@ namespace WealthLedger.Application.Tests.CoreLedger
                 orderDate:
                     null,
                 executionDate:
-                    ExecutionDate,
+                    executionDate ?? ExecutionDate,
                 settlementDate:
                     null,
                 reversalOfTransactionId:
@@ -2226,6 +2274,9 @@ namespace WealthLedger.Application.Tests.CoreLedger
                 _utcNow =
                     utcNow;
             }
+
+            public override TimeZoneInfo LocalTimeZone =>
+                TimeZoneInfo.Utc;
 
             public override DateTimeOffset GetUtcNow()
             {

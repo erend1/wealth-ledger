@@ -92,6 +92,18 @@ public sealed class RecordContributionUseCase
                 "A contribution amount must be positive.");
         }
 
+        var recordedAtUtc =
+            _timeProvider.GetUtcNow();
+
+        if (normalizedCommand.ExecutionDate
+            > OperatingDate.At(
+                recordedAtUtc,
+                _timeProvider.LocalTimeZone))
+        {
+            throw new ApplicationRuleViolationException(
+                "A contribution execution date cannot be in the future.");
+        }
+
         var location =
             await _referenceData.FindLocationAsync(
                 normalizedCommand.PortfolioId,
@@ -156,9 +168,6 @@ public sealed class RecordContributionUseCase
         var fingerprint =
             RecordContributionCommandFingerprint.ComputeCurrent(
                 normalizedCommand);
-
-        var recordedAtUtc =
-            _timeProvider.GetUtcNow();
 
         var transaction =
             LedgerTransaction.CreateDraft(

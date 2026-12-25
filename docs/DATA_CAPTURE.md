@@ -60,7 +60,7 @@ Required source facts:
 - destination cash account and portfolio;
 - currency asset;
 - positive amount;
-- contribution date;
+- contribution date, which cannot lie in the future;
 - cash-flow category.
 
 Optional facts:
