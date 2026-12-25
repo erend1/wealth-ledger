@@ -386,7 +386,7 @@ namespace WealthLedger.Infrastructure.Persistence
             catch (DbUpdateException exception)
                 when (
                     stage == CommitStage.Receipt
-                    && IsUniqueConstraintViolation(
+                    && SqliteKeyCollision.IsKeyCollision(
                         exception))
             {
                 _dbContext.ChangeTracker.Clear();
@@ -410,7 +410,7 @@ namespace WealthLedger.Infrastructure.Persistence
             catch (DbUpdateException exception)
                 when (
                     stage == CommitStage.Graph
-                    && IsUniqueConstraintViolation(
+                    && SqliteKeyCollision.IsKeyCollision(
                         exception))
             {
                 _dbContext.ChangeTracker.Clear();
@@ -1285,16 +1285,6 @@ namespace WealthLedger.Infrastructure.Persistence
                 row.ResultAssetLotId,
                 ToDateTimeOffset(
                     row.CreatedAtUtc));
-        }
-
-        private static bool IsUniqueConstraintViolation(
-            DbUpdateException exception)
-        {
-            return exception.InnerException
-                is SqliteException sqliteException
-                && sqliteException.SqliteErrorCode == 19
-                && sqliteException.SqliteExtendedErrorCode
-                    is 1555 or 2067;
         }
 
         private static bool IsPotentialDependencyConflict(
