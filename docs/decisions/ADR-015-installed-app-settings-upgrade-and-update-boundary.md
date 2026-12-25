@@ -33,7 +33,9 @@ this at start and refuses to run on a violation.
 loopback host as a hidden child process and opens the existing Razor UI in the
 default browser. It controls the host only through the child's private standard
 input and output. It opens no port, never opens the database, and does not
-reference Infrastructure. The host stops when the launcher ends.
+reference Infrastructure. When the launcher ends, the host first finishes a
+running backup, database creation, or upgrade, and then stops. The host receives
+only an allow-list of environment variables.
 
 **Settings.** A versioned per-user file outside the program folder stores the
 backup folder and the two acknowledgements. The host and the Operations console
@@ -44,7 +46,13 @@ settings file is named as well.
 **Startup modes.** Three fail-closed modes join the five of ADR-008:
 `SettingsRequired`, `UpgradeRequired`, and `BackupMaintenance`. None of them
 serves a ledger route. `BackupMaintenance` can be selected only by the process
-that starts the host.
+that starts the host. A problem with the backup folder never blocks a healthy
+ledger: the start checks a bounded number of packages and otherwise asks for a
+new backup or another folder.
+
+**Missing ledger.** The app offers no new ledger while files of an interrupted
+replacement exist or the saved backup folder cannot be reached. When there are
+signs of an earlier ledger, a new one needs a separate confirmation.
 
 **Upgrade.** In `UpgradeRequired` the browser may confirm one upgrade. The host
 then runs the existing Application operation with exclusive ownership, a verified
@@ -73,6 +81,10 @@ listed here.
 | 6 | ADR-008, "Maintenance authority": setup modes may create the first verified backup. | `BackupMaintenance` may create later backups with the same operation. `Ready` still has no lifecycle action. |
 | 7 | ADR-007: normal operation uses the default database path or an explicit, checked override. | Unchanged for the database. The checks also protect the whole install folder and keep backups away from settings and logs. |
 | 8 | ADR-008, "Refinements to ADR-007", first item: a blocked host explains the failure category and the supported console command. | It still explains the category. Under the launcher it says what to do in the app or names the user guide instead of a console command. |
+| 9 | ADR-008, "Ownership": the process-lifetime lease belongs to `Ready` alone, and in `Blocked` and the three setup modes each operation acquires ownership for its own duration. | The lease still belongs to `Ready` alone. The per-operation rule now also covers `SettingsRequired`, `UpgradeRequired`, and `BackupMaintenance`. |
+| 10 | ADR-008, "Readiness modes", with the accepted M006 Decision 4: a missing backup folder and a pending migration both select `Blocked`. | A missing backup folder selects `SettingsRequired`, and a healthy older database selects `UpgradeRequired`. An unsafe path from the command line, a damaged database, and a newer or diverged one stay `Blocked`. |
+| 11 | ADR-008, "Readiness modes", with the accepted M006 Decision 4: `Ready` requires a verified, workspace-bound package, and the newest matching one is selected. | The proof of origin is unchanged. The start looks at no more than 16 packages, newest first by file time, and stops at the first match. Finding none selects `InitialBackupRequired`, never `Ready`. |
+| 12 | ADR-007: explicit initialization in the console. | It stays, but refuses while files of an interrupted replacement exist. |
 
 ADR-008 rejected a desktop shell. This record does not change that. The launcher
 shows no application page and has no second user interface for the ledger.
@@ -101,7 +113,10 @@ Costs:
 - In setup, upgrade, and maintenance modes, a local program can post the same
   forms as the browser. Loopback is still not a login.
 - Logs are now stored on disk and must stay free of private data.
-- Restore and moving to another computer still need the console.
+- Restore, moving to another computer, and returning to an older version still
+  need the console.
+- A replacement of the active database is still not safe against a crash between
+  its two file moves. The app now recognizes that state but does not repair it.
 
 ## Rejected alternatives
 

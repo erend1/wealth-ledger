@@ -28,7 +28,7 @@ settings where they are, unchanged.
 
 ## Current evidence
 
-The planning baseline is `9a8985b`. The verified checkpoint is M010, and M011
+The planning baseline is `39d58e6`. The verified checkpoint is M010, and M011
 is In Progress. See [PROJECT_STATE](../PROJECT_STATE.md).
 
 **Starting and configuring the app**
@@ -63,6 +63,20 @@ is In Progress. See [PROJECT_STATE](../PROJECT_STATE.md).
 - A disconnected backup drive leaves the app without a verified backup at the
   next start. `SelectLocalStartupModeUseCase` then selects
   `InitialBackupRequired`, not `Ready`.
+- `SqliteLocalDataStatusReader` fails without a status when the backup folder
+  holds more than 256 packages or cannot be read. The host is then `Blocked`,
+  even when the database is healthy.
+- Every start fully verifies every package in the folder. Each check copies the
+  package's plaintext database to the user's temporary folder. A process that is
+  killed leaves that copy behind, and nothing removes it later.
+- A missing database selects `StorageUninitialized`, whatever else is in the data
+  folder. `SqliteLocalDatabaseInitializer` looks only for the database name and
+  its SQLite companions.
+- `SqliteLocalDatabaseReplacementSession` moves the live file away and then moves
+  the new one in. A crash between the two moves leaves only `.superseded.db` and
+  `.wlrestore` files. [OPERATIONS](../OPERATIONS.md) says not to initialize then,
+  but no code prevents it. The initializer uses the `.wlrestore` suffix as well,
+  so the suffix alone does not show which operation was interrupted.
 
 **Data and upgrade**
 
@@ -80,6 +94,16 @@ is In Progress. See [PROJECT_STATE](../PROJECT_STATE.md).
   later migrations then
   [wait indefinitely](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
   No source or test handles this today.
+- EF Core's SQLite table rebuild is not one transaction. In the `release/10.0`
+  source, read on 2026-12-25,
+  [`SqliteMigrationsSqlGenerator`](https://github.com/dotnet/efcore/blob/release/10.0/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
+  suppresses the transaction for `PRAGMA foreign_keys`, and
+  [`MigrationCommandExecutor`](https://github.com/dotnet/efcore/blob/release/10.0/src/EFCore.Relational/Migrations/Internal/MigrationCommandExecutor.cs)
+  commits the open transaction before such a command. A process killed there
+  leaves a partly changed schema without a history row. This was read, not
+  tested.
+- None of the ten current migrations is exposed to that. They only create tables
+  and indexes and run SQL without `suppressTransaction`.
 
 **Installer facts, checked on 2026-12-25**
 
@@ -228,9 +252,9 @@ only through that child's private standard input and output. "Launcher" under
 
 **Reason:** ADR-008's accepted UI stays as it is. Private pipes add no HTTP
 route, port, or file through which another program or web page could stop the
-app or redirect it. The host also stops by itself when the launcher dies,
-because its input closes, so the database lock is never left with a hidden
-process.
+app or redirect it. When the launcher dies, the host's input closes. The host
+then finishes a running backup, database creation, or upgrade and stops by
+itself, so no hidden process keeps the database lock.
 
 **Rejected:** a desktop shell or embedded browser, already rejected by ADR-008;
 an HTTP shutdown or status route, which any local program could call; a Windows
@@ -257,10 +281,13 @@ Four rules protect against wrong or mixed data:
 - **The three backup values are one group.** If the environment or command line
   supplies `Backup:Directory`, the file's acknowledgements are ignored, because
   they describe another folder.
-- **The launcher removes** inherited `Storage__`, `Backup__`, `Setup__`,
-  `Settings__`, `Kestrel__`, `ASPNETCORE_`, `DOTNET_`, `URLS`, `HTTP_PORTS`, and
-  `HTTPS_PORTS` variables from the host's environment. An installed app is
-  configured only by its settings file.
+- **The launcher passes on only an allow-list** of Windows variables that the
+  host needs, such as `SystemRoot`, `TEMP`, `USERPROFILE`, and `LOCALAPPDATA`.
+  Everything else is dropped, so no inherited variable can configure the host.
+  An installed app is configured only by its shipped `appsettings.json`, its
+  settings file, and the launcher's arguments. A list of names to remove was
+  rejected, because a missed name does harm: an inherited `Logging__` value could
+  turn on SQL logging while logs are kept on disk.
 
 **Reason:** first run without a command line needs a stored value. Two files
 with one writer each avoid lost updates, and a damaged update choice cannot
@@ -457,9 +484,16 @@ target.
 
 Recovery has one more case. `restore replace` first makes a verified backup of
 the current database, so it refuses when that database is damaged or missing.
-For this case the guide first has the user exit the app and move the damaged
+For this case the guide first has the user exit the app and move the whole
 `data` folder aside, never delete it. The remaining steps are the same as on a
 new computer.
+
+**Crash limit:** a replacement is two file moves, and a crash or power loss
+between them is not undone automatically. The database is then missing, but both
+generations are still in the `data` folder and the `pre-restore` backup is in the
+backup folder. The app offers no new ledger in this state (see "A missing
+ledger"). The guide uses the same steps as for a missing database, with the
+`pre-restore` backup or the package that the user wanted to restore.
 
 **Consequence:** recovery and moving are the two tasks in M014 that still need a
 terminal. The user outcome does not claim otherwise.
@@ -493,8 +527,10 @@ Core only to save size.
 - The launcher, its host protocol, single instance, tray menu, restart, logs,
   and failure messages (#94).
 - Backup and backup-folder change after setup (#93, #94).
-- The guided upgrade, the refusal of a newer database, and recovery from an
-  abandoned migration lock (#95).
+- A bounded backup check at start, removal of temporary copies, and protection
+  against a new ledger replacing a lost one (#93).
+- The guided upgrade, the refusal of a newer database, recovery from an abandoned
+  migration lock, and the test that rejects non-transactional migrations (#95).
 - Folder-separation rules and their tests (#93, #96).
 - The packaging trial, package, release workflow, checksums, provenance, and
   third-party notices (#96).
@@ -526,10 +562,16 @@ The file has this shape. The values are examples.
     "directory": "E:\\WealthLedger Backups",
     "destinationSeparationConfirmed": false,
     "destinationEncryptionConfirmed": false
-  }
+  },
+  "ledgerCreated": true
 }
 ```
 
+- `ledgerCreated` records earlier use, so that a lost database is not taken for a
+  first start. The host sets it to true when it creates the database or a backup,
+  and when settings are saved while a database exists. It also sets it when it
+  replaces an unreadable file, because earlier use cannot be ruled out then.
+  Nothing sets it back to false.
 - Both programs find the file at the default path, or at `Settings:FilePath`.
 - A write goes to a new file in the same folder, is flushed, and then replaces
   the old file. An interrupted write leaves the old or the new file, never a
@@ -566,8 +608,12 @@ declares its modes, and no ledger route exists outside `Ready`.
 | Mode | When | Pages |
 |---|---|---|
 | `SettingsRequired` (new) | The database path is safe, and no usable backup folder is configured. This was `Blocked`. It applies with and without an existing database. | `/setup`, `/setup/settings` |
-| `UpgradeRequired` (new) | The database is older, passes integrity checks, has a usable backup folder, and is not in use. This was `Blocked`. | `/setup/upgrade`, `/setup/settings` |
-| `BackupMaintenance` (new) | The launcher asked for it with a process argument, and the database would otherwise be `Ready`. | `/setup/backup`, `/setup/settings`, `/setup/complete` |
+| `UpgradeRequired` (new) | The database is older, passes integrity checks, has a configured backup folder, and is not in use. This was `Blocked`. While the folder cannot be reached, the page offers no confirmation. | `/setup`, `/setup/upgrade`, `/setup/settings` |
+| `BackupMaintenance` (new) | The launcher asked for it with a process argument, and the database would otherwise be `Ready`. | `/setup`, `/setup/backup`, `/setup/settings`, `/setup/complete` |
+
+None of the three new modes holds the database lease of the `Ready` mode. Each
+operation takes exclusive ownership for its own duration, as the setup modes do
+today.
 
 - An unsafe path or an invalid value from the command line or environment stays
   `Blocked`, because the page could not correct it.
@@ -575,13 +621,8 @@ declares its modes, and no ledger route exists outside `Ready`.
   settings file, environment, URL, form, and cookie cannot select it.
 - `/setup` and `/setup/settings` are available in every mode except `Blocked` and
   `Ready`. `/setup` leads to the next step of the current mode.
-- In `InitialBackupRequired`, if the folder is not reachable, the page says to
-  reconnect the drive and check again, or to choose another folder. It says that
-  the ledger is unchanged.
-- When no database exists but the backup folder already holds verified packages,
-  `/setup/storage` warns that a ledger was backed up there and points to the
-  recovery steps before it offers a new, empty one. A lost database must not
-  look like a first start.
+- A problem with the backup folder never blocks a healthy database. See "Backup
+  check at start".
 - In `BackupMaintenance`, `/setup/backup` always offers a new backup. It does not
   redirect because an older backup exists.
 - After a change to a folder without a verified backup of this ledger, the next
@@ -589,6 +630,55 @@ declares its modes, and no ledger route exists outside `Ready`.
   before saving. Old backups stay in the old folder.
 - `/blocked` shows a console command only for a host started without the
   launcher. Under the launcher it says what to do in the app or names the guide.
+
+### Backup check at start
+
+- The host needs one verified backup of this ledger, not a check of all of them.
+  It looks at the packages newest first by file time, verifies them as today, and
+  stops at the first one that belongs to this ledger. The file time only sets the
+  order; it is never proof.
+- It tries at most 16 packages. The number of packages in the folder is never an
+  error, for the host or for `status` in the console.
+- A folder that is missing, unreadable, or full of other packages is reported
+  beside the database state and never replaces it.
+
+| Result for a healthy, current ledger | Mode and page text |
+|---|---|
+| A matching backup is found | `Ready` |
+| Folder missing or unreadable | `InitialBackupRequired`: reconnect the drive and check again, or choose another folder. The ledger is unchanged. |
+| None of the 16 newest packages matches | `InitialBackupRequired`: no recent backup of this ledger was found; make one now. The new one is the newest, so the next start finds it. |
+| The check was skipped (see "Launcher", step 6) | `InitialBackupRequired`: the folder did not answer; reconnect it or choose another folder. |
+
+- The app never deletes a backup. The guide explains how to move old ones away.
+- Each verification works in its own temporary folder with a lock file that its
+  process keeps open. At start the host deletes leftover working folders whose
+  lock is free. This covers the verification copies in the user's temporary
+  folder and the working folder of an interrupted backup in the backup folder.
+  It follows no link, touches only its own folder names, and never touches a
+  `.wlbackup` file or anything in the `data` folder. A folder without the lock
+  file is left alone.
+
+### A missing ledger
+
+When the database file does not exist, the mode is `StorageUninitialized` as
+today. `/setup/storage` always shows a link to the recovery steps. What else it
+offers depends on this table; the first matching row applies.
+
+| Evidence | Page |
+|---|---|
+| The `data` folder holds `.superseded.db` or `.wlrestore` files, or SQLite companions without a database | No new ledger is offered. The page says that a recovery was interrupted, that nothing may be deleted, and where the steps are. |
+| The saved backup folder is missing or unreadable | No new ledger is offered. Reconnect the drive and check again, or choose another folder. |
+| `ledgerCreated` is true, or the backup folder holds any `.wlbackup` file | The page says that a ledger existed and shows the recovery steps first. A new, empty ledger needs a separate, unticked confirmation. Recovery uses this step after the `data` folder was moved aside. |
+| None of these | The normal first start |
+
+- The initializer applies the first row itself, under exclusive ownership. The
+  console command `database initialize` therefore refuses too.
+- The initializer uses its own suffix, `.wlinit` (new), for its unfinished file.
+  It is protected like the existing suffixes. A crash during a first start then
+  does not look like an interrupted recovery. The next creation removes a leftover
+  `.wlinit` file under exclusive ownership.
+- A backup folder from the command line or environment may be missing, as today,
+  because the settings file is not in use. The other rows still apply.
 
 ### Launcher
 
@@ -602,32 +692,40 @@ declares its modes, and no ledger route exists outside `Ready`.
    database lease stays the final guard across sessions.
 4. **Start.** It starts the packaged host from a fixed path below its own folder,
    without a console window, with an explicit content root, the Production
-   environment, a loopback address, the cleaned environment of Gate 4, and a new
-   `--Launcher:Enabled=true` argument.
+   environment, a loopback address, the allow-listed variables of Gate 4, and a
+   new `--Launcher:Enabled=true` argument.
 5. **Ready message.** With that argument the host writes its logs to standard
    error and protocol lines to standard output. After it accepts requests, it
    sends its actual address and mode. The launcher opens only an address that
-   its own child sent and that is loopback. If no message arrives within 60
-   seconds, it stops the child and shows a failure message.
-6. **Stop.** The launcher sends "stop" on standard input. A closed input means
+   its own child sent and that is loopback.
+6. **Slow start.** While the host checks the database and backups, it sends
+   progress lines. They follow real work, such as bytes read, and not a timer.
+   There is no limit on the total time. After 10 seconds the launcher shows a
+   small notice with "Cancel". After 60 seconds without any line, or after
+   "Cancel", it stops the child. If the backup check was running, it offers to
+   start once more with a new argument. This start does not touch the saved folder
+   and treats it as unreadable. It can never select `Ready`, so the user reaches
+   the settings page and not the ledger. In any other case it shows a failure
+   message.
+7. **Stop.** The launcher sends "stop" on standard input. A closed input means
    the same, so a crashed launcher also stops the host. The host finishes current
    requests and releases the database. After 30 seconds the launcher ends the
    process, except during a protected operation.
-7. **Protected operation.** The host sends "busy" and "idle" around database
+8. **Protected operation.** The host sends "busy" and "idle" around database
    creation, backup, and upgrade. While busy, Exit and Update wait and explain
    why, and a closed input does not end the operation. The launcher never ends
    the process in this state.
-8. **Restart.** After a finished setup step the page offers one button. It posts
+9. **Restart.** After a finished setup step the page offers one button. It posts
    to `/setup/restart` (new), the host sends "restart" and stops, and the
    launcher starts it again on the same port. The page continues by itself with
    a small local script, or through a link without JavaScript. If the port is
    taken, the launcher uses a free one and opens a new tab.
-9. **Crash.** If the host ends unexpectedly, the launcher says so and offers to
-   start it again. It never restarts in a loop.
-10. **Tray menu.** Open; status and version; back up or change backup folder;
+10. **Crash.** If the host ends unexpectedly, the launcher says so and offers to
+    start it again. It never restarts without the user's choice.
+11. **Tray menu.** Open; status and version; back up or change backup folder;
     check for updates; update settings; exit. All text is Turkish and comes from
     resource files.
-11. **Logs.** Host log lines go to the log folder, in at most five files of 1 MiB
+12. **Logs.** Host log lines go to the log folder, in at most five files of 1 MiB
     each. The privacy rules of OPS-010 apply unchanged, because these logs are
     now kept on disk. They hold no path, name, value, or request content.
 
@@ -658,6 +756,7 @@ confirmation, which is never preselected.
 | No reachable backup folder, or a full disk during backup | Stop before the first schema change. The database is unchanged. |
 | Failure during migration | Report the failure and the verified backup. Never delete, retry, or restore automatically. The next start reads the real state again. |
 | Process ended, or power lost, during migration | At the next start the database is healthy at some known migration, or it is `Blocked`. If healthy and older, the upgrade is offered again with a **new** backup. The first backup is kept. |
+| A repeated upgrade fails | The page lists the `pre-migration` backups of this ledger with their times. It says to restore the last one made **before** the interrupted attempt, because a later one can contain a partly changed schema. The guide has the console steps. |
 | Abandoned `__EFMigrationsLock` row | Clear it only while holding exclusive ownership, only after the new backup is verified, and only as part of a confirmed upgrade. An upgrade never waits without a limit. |
 | Update installed, upgrade not yet done | The new app starts in `UpgradeRequired`. The user can upgrade or exit. The old database stays valid for its old app version. |
 | Second host or console at the same time | One proceeds and the other reports busy, as today. |
@@ -668,10 +767,17 @@ new value of `LocalDatabaseCompatibility`. The backup and migration code tests
 for `Incompatible` by name, so a new value would pass those checks and let the
 app work on a ledger it does not understand.
 
+A new test generates the commands of every migration and fails when one is
+marked to run outside a transaction. An EF Core table rebuild therefore cannot
+reach a release unnoticed. A later milestone that needs a rebuild must first
+decide how an interrupted one is recovered, and change this rule in its own
+contract.
+
 ### App update
 
 1. The launcher learns of a newer stable release. Pre-releases and older versions
-   are ignored.
+   are ignored. This works in every startup mode, also in `Blocked`, so a ledger
+   that needs a newer app can get one.
 2. It shows the version and release notes as plain text with a length limit, and
    says whether the ledger will need an upgrade. It does not render HTML or open
    links by itself.
@@ -691,8 +797,25 @@ app work on a ledger it does not understand.
 | Stopped while files are replaced | The app may not start. The guide says to run the setup file again. Data, settings, and backups are untouched. |
 | Stopped after files are replaced | The new version starts. See the upgrade table. |
 
-Installing an older version over a newer one is not supported. Setup itself
-offers it. The older app then refuses a ledger that is newer than it knows.
+### Return to an older version
+
+Exactly one path is supported, and it uses the guide and the console:
+
+1. Exit the app. With the console of the **newer** version, restore the
+   `pre-migration` backup. The older console cannot do this: `restore replace`
+   must first back up the current ledger, and it refuses one that is newer than
+   it knows.
+2. Do not start the newer app again. Run the setup file of the older version that
+   the newer version's release notes name.
+3. If the older app says that the settings come from a newer version, move
+   `settings.json` aside and choose the backup folder again. M014 has only
+   settings version 1, so this can happen only with a later release.
+4. The older app will offer the newer version again. Choose "Later".
+
+Entries made after the upgrade are lost, so the guide advises waiting for a fixed,
+higher version first. Any other installation of an older version is not supported.
+Setup does not prevent it, but the older app then refuses the newer ledger and
+changes nothing.
 
 ### Package and release
 
@@ -733,8 +856,9 @@ changes, the bundled .NET version, the signing state, and the name of the last
 migration in this version. The workflow writes that name from the migration
 chain, and the build puts the same name into the launcher. The launcher compares
 the two, so the upgrade notice is also right for a user who skipped versions. If
-the name is missing, the launcher says that an upgrade may be needed. No portable
-zip is published.
+the name is missing, the launcher says that an upgrade may be needed. The notes
+also name the last published version that can open the ledger as it was before the
+upgrade. No portable zip is published.
 
 **Notices.** The package contains the project licence and the licences of the
 bundled third-party components.
@@ -751,9 +875,11 @@ settings.
 - The ledger stays the only source of financial facts. M014 adds no financial
   data, table, or calculation.
 - No install, update, uninstall, repair, launcher, or settings action deletes,
-  moves, or overwrites a database or backup, or changes settings without a
-  confirmed save. The one exception outside our control is the `--installto`
-  limit in Gate 1.
+  moves, or overwrites a database or backup, or changes the saved backup folder
+  without a confirmed save. The one exception outside our control is the
+  `--installto` limit in Gate 1.
+- The app never deletes a backup package or a file that recovery may need.
+- No new ledger is offered while recovery files exist.
 - Startup never creates or migrates a database.
 - A schema change needs a confirmation and a verified backup made for that
   attempt.
@@ -779,6 +905,8 @@ No JSON route is added, removed, or changed.
 | `GET /setup/upgrade` (new) | `UpgradeRequired` | Explains and shows state |
 | `POST /setup/upgrade` (new) | `UpgradeRequired` | Runs the confirmed upgrade |
 | `POST /setup/restart` (new) | Same as `/setup/settings`; only under the launcher | Asks the launcher for a restart |
+| `GET`, `POST /setup/storage` (existing) | `StorageUninitialized` | Adds the recovery link and the rules of "A missing ledger" |
+| `GET /setup` (existing) | Also the three new modes | Leads to the next step |
 | `GET`, `POST /setup/backup`, `GET /setup/complete` (existing) | Also `BackupMaintenance` | As today |
 | `GET /settings/data-safety` (existing) | `Ready` | Also shows the app version and where the backup folder was set |
 
@@ -788,7 +916,8 @@ settings save, the new value takes effect with the next process.
 The Operations console keeps its seven commands, exit codes, and options. It
 additionally reads `settings.json`, so an installed user need not repeat the
 backup options. Its list of accepted configuration keys gains only
-`Settings:FilePath`.
+`Settings:FilePath`. Two results change: `status` no longer fails because of the
+number of packages, and `database initialize` refuses when recovery files exist.
 
 ## Persistence impact
 
@@ -835,50 +964,96 @@ Settings and first run
    network access.
 10. The acknowledgements are never preselected and are reset when the folder
     changes.
+11. When the backup folder is on the same drive as the database, the page says so
+    and leaves the separation question unticked.
+
+Backup check and missing ledger
+
+12. With 257 packages in the folder, a healthy ledger starts in `Ready` when a
+    recent package matches. It starts in `InitialBackupRequired`, with the
+    settings page, when none of the 16 newest matches. `status` in the console
+    reports the database state in both cases.
+13. A missing, unreadable, or silent backup folder never gives `Blocked` for a
+    healthy ledger. The user can reach `/setup/settings` and choose another
+    folder.
+14. A large, slow folder that keeps making progress is not stopped, however long
+    it takes. A host that sends no line for 60 seconds is stopped, and the start
+    without the backup check never selects `Ready`.
+15. After a forced stop during verification or backup, the next start removes the
+    plaintext working copy. It removes no working copy that another process is
+    using, no package, and no file in the `data` folder.
+16. Every row of "A missing ledger" is proved on the page and, for recovery files,
+    in the console. This includes a replacement stopped between its two moves and
+    an unplugged backup drive. No row creates a database without the user's
+    choice, and the recovery link is always present.
+17. A first start that was interrupted while it created the database can be
+    repeated.
 
 Launcher
 
-11. A second start opens the running app, and only one host exists.
-12. After Exit, after a killed launcher, and after a killed host, the database can
-    be opened again.
-13. Exit and Update wait during a backup, database creation, and upgrade.
-14. The launcher opens no listening port, and the host binds only to loopback.
-15. "Back up or change backup folder" creates a new verified backup after setup
+18. A second start opens the running app, and only one host exists.
+19. After Exit, after a killed launcher, and after a killed host, the database can
+    be opened again. When the launcher is killed during a protected operation, the
+    host finishes the operation first and then stops.
+20. Exit and Update wait during a backup, database creation, and upgrade.
+21. A host that fails at every start is started once for each choice of the user
+    and never again by itself.
+22. The launcher opens no listening port, and the host binds only to loopback.
+23. "Back up or change backup folder" creates a new verified backup after setup
     and returns to `Ready`.
-16. Stored logs contain no path, name, value, request content, or SQL, and stay
-    within their limit.
+24. Under the launcher, `/blocked` names an action in the app or the guide and
+    shows no console command. Without the launcher it still shows the command.
+25. Stored logs contain no path, name, value, request content, or SQL, and stay
+    within their limit. This holds when the launcher itself was started with
+    hostile `Logging__`, `AllowedHosts`, `Storage__`, and `Urls` variables, and
+    none of them changes how the host runs.
+26. An architecture test proves that the launcher never references
+    Infrastructure, directly or through another project, and that UI references
+    Application only.
 
 Upgrade
 
-17. An unconfirmed upgrade changes nothing. A confirmed one keeps a verified
+27. An unconfirmed upgrade changes nothing. A confirmed one keeps a verified
     backup and leaves equal ledger facts.
-18. Upgrade succeeds from every migration prefix from `001` and from every
+28. Upgrade succeeds from every migration prefix from `001` and from every
     published release.
-19. Every row of the upgrade table is proved, including a process ended during
+29. Every row of the upgrade table is proved, including a process ended during
     migration and an abandoned migration lock.
-20. A newer database is refused with its own message and is byte-for-byte
+30. A test rejects any migration with a command that runs outside a transaction,
+    and a deliberate example proves that the test detects one.
+31. A synthetic ledger with a partly changed schema and no history row is
+    recovered from the `pre-migration` backup made before the interruption.
+32. A newer database is refused with its own message and is byte-for-byte
     unchanged.
+33. The one supported way back to an older version works from the guide.
 
 Release and update
 
-21. A version tag on `main` gives a verified draft release. A dry run creates no
+34. A version tag on `main` gives a verified draft release. A dry run creates no
     release. No workflow publishes one.
-22. The packaged app starts without using an installed SDK or runtime, with its
+35. The provenance attestation of the setup file and the update package is
+    verified against this repository, and a changed file fails that check.
+36. The installed package contains the project licence and a notice for every
+    bundled third-party component. The build fails when one is missing.
+37. The packaged app starts without using an installed SDK or runtime, with its
     styles, static files, and SQLite working.
-23. Without consent, no request leaves the launcher. The host never sends one.
-24. Recorded requests contain only the values listed in Gate 6.
-25. A downloaded package is never applied without a confirmation in the same run.
-26. Every row of the update table is proved, with and without a ledger upgrade.
-27. The final app shows the signing behavior that the owner chose in Gate 7, and
+38. Without consent, no request leaves the launcher. The host never sends one.
+39. Recorded requests contain only the values listed in Gate 6.
+40. A downloaded package is never applied without a confirmation in the same run.
+41. Every row of the update table is proved, with and without a ledger upgrade.
+42. The final app shows the signing behavior that the owner chose in Gate 7, and
     the guide describes it correctly.
 
 Whole path
 
-28. On a clean Windows computer with a standard account, someone without
-    developer tools completes install, setup, first contribution, backup, update
-    with an upgrade, and uninstall by using only the guide.
-29. The guide's console steps recover a ledger that is healthy but unwanted,
-    damaged, or missing, and move a ledger to a new, empty installation.
+43. On a clean Windows computer with a standard account, someone without
+    developer tools completes install, setup, first contribution, backup, update,
+    ledger upgrade, and uninstall by using only the guide. "Clean machine" says
+    how the older ledger for the upgrade is prepared; that preparation is not part
+    of the guide.
+44. The guide's console steps recover a ledger that is healthy but unwanted,
+    damaged, or missing, including after a replacement that crashed between its
+    two moves, and move a ledger to a new, empty installation.
 
 ## Test scenarios
 
@@ -889,7 +1064,8 @@ None. Domain behavior does not change.
 ### Application
 
 - Mode selection for each new and changed case, in every order of competing
-  causes: unsafe path, no folder, busy, older, newer, damaged, no backup.
+  causes: unsafe path, no folder, unreadable folder, skipped backup check, busy,
+  older, newer, damaged, no backup, and each kind of evidence for a lost ledger.
 - `BackupMaintenance` only from a command-line argument and only when `Ready`
   would otherwise be selected.
 - Upgrade without request cancellation, and results after a lost response.
@@ -911,6 +1087,15 @@ None. Domain behavior does not change.
   migration, and replacement refuse both.
 - Return to an older version: newer console restore first, then the older app.
 - Replacement of an empty, newly created database by a verified package.
+- Backup check: 0, 1, 16, 17, 256, and 257 packages; packages of another ledger;
+  damaged packages; wrong file times; an unreadable folder; and a large folder on
+  slow storage.
+- Leftover working folders: free lock, held lock, no lock file, and a link in
+  place of a folder.
+- A replacement stopped before, between, and after its two moves, and a creation
+  stopped before its move.
+- The commands of every migration, checked for suppressed transactions, and a
+  half-finished table rebuild as a prepared failure.
 
 ### API or UI
 
@@ -924,8 +1109,9 @@ None. Domain behavior does not change.
 
 ### Launcher and package
 
-- A fake host that is slow, silent, sends malformed lines, reports a non-loopback
-  address, ends early, or ignores "stop".
+- A launcher started with hostile configuration variables.
+- A fake host that is slow but makes progress, is silent, sends malformed lines,
+  reports a non-loopback address, ends early, or ignores "stop".
 - A killed launcher, sleep and resume, Windows sign-out, a taken port, and two
   Windows sessions.
 - A fake update source: consent off, a single manual check, offline, rate limit,
@@ -940,6 +1126,22 @@ None. Domain behavior does not change.
 A standard account, a Turkish user name with spaces, no internet, and the Windows
 warning of the chosen signing option. The computer or virtual machine has never
 held real household data.
+
+**Update with a ledger upgrade.** M014 adds no migration, so two M014 versions
+have the same schema, and an ordinary update never needs an upgrade. The tester
+therefore prepares a synthetic ledger with an older schema:
+
+1. A test tool applies the migration chain up to an earlier migration that already
+   has the workspace identity, and adds synthetic facts. The tests of criterion 28
+   need the same tool.
+2. After the ordinary path is done with the first version, the tester exits the
+   app and puts this ledger in place of the synthetic one.
+3. The app opens in `UpgradeRequired`. From here the reader uses only the guide:
+   update to the second version, then confirm the upgrade there.
+
+The update source is fixed when the package is built. These tests use packages
+built with a test source, so nothing must be published for them. The first later
+milestone that adds a migration repeats the test with that real change.
 
 ## Verification commands
 
@@ -967,7 +1169,9 @@ under the real per-user folders. Manual runs of the host or console follow
   runs. Canonical documents are English. A Turkish edition for the household
   would need the owner's exception to that rule.
 - `docs/OPERATIONS.md`: settings file, precedence, packaged console, upgrade in
-  the app, abandoned lock, and recovery.
+  the app, abandoned lock, and recovery. "Deliberately replace the active
+  database" gains the steps after a crash: move the `data` folder aside, then
+  create and replace.
 - `docs/SECURITY_OPERATIONS.md`: OPS-001, OPS-003, OPS-004, OPS-005, OPS-009, and
   OPS-010, the mode table, and the update request.
 - `docs/ARCHITECTURE.md`: the launcher, the three modes, and the process boundary.
@@ -976,7 +1180,8 @@ under the real per-user folders. Manual runs of the host or console follow
   none exists.
 - `AGENTS.md`: `WealthLedger.Launcher` in the list of expected projects.
 - `README.md`: a link to Releases and the user guide.
-- `docs/ROADMAP.md` and `docs/decisions/README.md`: the acceptance PR.
+- `docs/ROADMAP.md`, `docs/decisions/README.md`, and the sentence on milestone
+  numbers in `docs/milestones/README.md`: the acceptance PR.
 - `docs/PROJECT_STATE.md` and `CHANGELOG.md`: the steward, after verification.
 
 ## Suggested commit boundaries
@@ -997,20 +1202,25 @@ issue.
 These points differ from the issue texts:
 
 - **#93** gains the rules for overrides and mixed values, the refusal of network
-  paths, the settings page in the maintenance and upgrade modes, and the warning
-  before a new ledger is created beside old backups. A damaged file leads to a
-  page that can replace it, not only to an error page.
-- **#94** gains "Back up or change backup folder" and stored logs. It uses a
-  ready message instead of a health route.
-- **#95** gains the abandoned-lock case, separates "newer" from "diverged", and
-  proves the way back to an older version.
+  paths, and the settings page in the maintenance and upgrade modes. A damaged
+  file leads to a page that can replace it, not only to an error page. It also
+  gains the bounded backup check, the removal of temporary copies, and the
+  protection of a missing ledger. If that is too much for one pull request, these
+  three become a separate child issue before #94.
+- **#94** gains "Back up or change backup folder", stored logs, progress during a
+  slow start, the start without the backup check, and the allow-list of
+  variables. It uses a ready message instead of a health route.
+- **#95** gains the abandoned-lock case, separates "newer" from "diverged",
+  proves the way back to an older version, and rejects non-transactional
+  migrations.
 - **#96** gains the packaging trial, separate `host` and `ops` folders,
-  third-party notices, and the runtime patch duty. It needs a `workflow_call`
-  trigger in `verify.yml`. There is no default backup folder to compare with.
+  third-party notices, a verified attestation, and the runtime patch duty. It
+  needs a `workflow_call` trigger in `verify.yml`. There is no default backup folder to compare with.
 - **#97** puts all update behavior in the launcher, not in host pages, and
   requires SHA-256.
 - **#98** gains restore into an empty installation and recovery from a damaged
-  database. Its guide needs console commands for recovery and moving.
+  database. Its guide needs console commands for recovery and moving. Its update
+  with a database upgrade uses a prepared older ledger.
 
 ## Risks and rollback
 
@@ -1019,6 +1229,10 @@ These points differ from the issue texts:
 | Uninstall or reinstall deletes the ledger | Separate identity and folders; start-up refusal; tests | Restore from a backup outside the program folder |
 | `--installto` on a folder with data | Not offered anywhere; owner accepts the limit in Gate 1 | Backups in another folder |
 | Upgrade fails or is interrupted | Confirmation, verified backup, no automatic retry | Offered again at the next start, or console restore |
+| A lost ledger looks like a first start | Rules of "A missing ledger"; the initializer refuses beside recovery files | The recovery steps of the guide |
+| The backup folder keeps the app from starting | Bounded check, progress, and a start without the check | Choose another folder |
+| Plaintext copies stay behind after a forced stop | Removed at the next start | Not applicable |
+| A migration stops halfway | A test rejects commands outside a transaction | Restore the backup made before the attempt |
 | Settings point to the wrong place | No database path in the file; fail closed; atomic write | Choose the folder again |
 | A test or lab uses real settings | An explicit database path switches the file off | Not applicable |
 | A malicious or broken release | Draft and human publishing, protected environment, pinned actions, SHA-256, attestation | Withdraw the release and publish a higher version. Checksums from the same account do not protect against a stolen account; only a check against a separate signing identity would. |
@@ -1027,10 +1241,5 @@ These points differ from the issue texts:
 | Another account reads the running app | Stated in the guide; no new route in `Ready` | Exit the app; request the access key of Gate 11 |
 
 **Rolling back the program:** withdraw the release and publish a fixed, higher
-version. **Rolling back a ledger upgrade:** an older app cannot open the upgraded
-ledger. First restore the `pre-migration` backup with the console of the
-**newer** version, then install the older version. The other order fails:
-`restore replace` must first back up the current ledger, and the older console
-cannot back up a ledger that is newer than it knows. Entries made after the
-upgrade are lost, so the guide advises fixing forward first. #95 proves this
-order.
+version. **Rolling back a ledger upgrade:** use "Return to an older version". It is
+the only supported path, and #95 proves it.
