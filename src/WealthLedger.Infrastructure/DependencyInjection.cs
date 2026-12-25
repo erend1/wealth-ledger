@@ -7,6 +7,7 @@ using WealthLedger.Application.FundTrades;
 using WealthLedger.Application.Inventory;
 using WealthLedger.Application.LedgerSearch;
 using WealthLedger.Application.LocalData;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Application.Positions;
@@ -154,6 +155,10 @@ public static class DependencyInjection
         services.AddScoped<
             IReconciliationReadStore,
             EfCoreReconciliationReadStore>();
+        services.AddScoped<IMarketObservationStore, EfCoreMarketObservationStore>();
+        services.AddScoped<
+            IMarketObservationReadStore,
+            EfCoreMarketObservationReadStore>();
 
         services.AddScoped<EfCoreOpeningBalanceReferenceStore>();
         services.AddScoped<IOpeningBalanceReferenceReadStore>(

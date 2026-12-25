@@ -2,6 +2,7 @@ using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.Lots;
+using WealthLedger.Domain.MarketReference;
 using WealthLedger.Domain.Portfolios;
 using WealthLedger.Domain.Reconciliation;
 using WealthLedger.Infrastructure.Persistence.Mapping;
@@ -237,6 +238,46 @@ public sealed class StableCodeMappingsTests
             },
             StableCodeMappings.ReconciliationResolutionKindToCode,
             StableCodeMappings.ReconciliationResolutionKindFromCode);
+
+        AssertRoundTrip(
+            new Dictionary<MarketSeriesKind, string>
+            {
+                [MarketSeriesKind.FundNav] = "FUND_NAV",
+                [MarketSeriesKind.EquityClose] = "EQUITY_CLOSE",
+                [MarketSeriesKind.FxRate] = "FX_RATE",
+                [MarketSeriesKind.PhysicalGoldBidAsk] = "PHYSICAL_GOLD_BID_ASK"
+            },
+            StableCodeMappings.MarketSeriesKindToCode,
+            StableCodeMappings.MarketSeriesKindFromCode);
+
+        AssertRoundTrip(
+            new Dictionary<MarketQuoteUnit, string>
+            {
+                [MarketQuoteUnit.FundUnit] = "FUND_UNIT",
+                [MarketQuoteUnit.Share] = "SHARE",
+                [MarketQuoteUnit.ForeignCurrencyUnit] = "FOREIGN_CURRENCY_UNIT",
+                [MarketQuoteUnit.FineGram] = "FINE_GRAM"
+            },
+            StableCodeMappings.MarketQuoteUnitToCode,
+            StableCodeMappings.MarketQuoteUnitFromCode);
+
+        AssertRoundTrip(
+            new Dictionary<MarketRevisionKind, string>
+            {
+                [MarketRevisionKind.Initial] = "INITIAL",
+                [MarketRevisionKind.Replacement] = "REPLACEMENT",
+                [MarketRevisionKind.Withdrawal] = "WITHDRAWAL"
+            },
+            StableCodeMappings.MarketRevisionKindToCode,
+            StableCodeMappings.MarketRevisionKindFromCode);
+
+        AssertRoundTrip(
+            new Dictionary<MarketCaptureMethod, string>
+            {
+                [MarketCaptureMethod.Manual] = "MANUAL"
+            },
+            StableCodeMappings.MarketCaptureMethodToCode,
+            StableCodeMappings.MarketCaptureMethodFromCode);
     }
 
     private static void AssertRoundTrip<T>(
