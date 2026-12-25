@@ -631,3 +631,300 @@ for one page load and could show an old total as current.
 
 **Rejected.** The search.
 
+## In scope
+
+- Versioned household goals and one versioned household policy, with history.
+- Derived allocation, liquid reserve, goal progress, realized and unrealized gain,
+  change in value between two dates, and period returns.
+- A monthly review that can be completed, read back, superseded and reported as
+  stale.
+- Bounded local JSON operations, Plan and review pages, and an extended Today.
+- Additive SQLite migrations and same-workspace recovery verification.
+
+## Out of scope
+
+- Live prices, imports, automatic orders, forecasts, optimization, benchmarks and
+  tax figures.
+- Suggested trades or amounts, and any agent access. Those belong to M013 or later.
+- New ledger workflows, including withdrawal, income, fee, tax and adjustment.
+- Creating portfolios, named asset groups, looking inside a fund, portfolio
+  performance, and goals in another currency.
+- Decision-journal fields, reminders, notifications, exports, and stored analytics
+  other than the completed review.
+- Any change to an M002-M011 contract, or to M011 selection, freshness, marks or
+  rounding.
+
+## Required behavior
+
+### Goals and policy
+
+- A goal holds its household and optional portfolio. A version holds a name (1-120
+  characters), an optional purpose (up to 500), a positive target, the horizon,
+  the status, a rationale (up to 2,000), the effective date and the UTC record
+  time.
+- A portfolio goal needs an Active portfolio of the same household when it is
+  created. It stays readable and can be revised if the portfolio is later closed.
+- A policy version holds a rationale, optional guidance text (each up to 2,000
+  characters), dates as above, and these optional parts:
+  - **Reserve:** a positive minimum, at least one eligible asset, and any excluded
+    accounts of the household.
+  - **Allocation:** one minimum, target and maximum per listed family.
+  - **Limit:** a maximum single-asset weight, from 1 to 10,000 bp.
+- Reading a date returns the version in effect with its identity. "No goal", "no
+  policy", "part not defined" and "family not in policy" are separate results, and
+  none of them reads as zero.
+- An invalid command, a stale expected version, or a failed write leaves neither a
+  version nor a receipt. Concurrent writers against one expected version produce
+  one winner; the others get a sanitized conflict.
+- A stored version that breaks a Domain rule makes the read fail closed.
+
+### Comparison on a date
+
+- Allocation, reserve and goal progress come from one consistent snapshot of the
+  ledger, the observations and the versions in effect on that date.
+- Family status is decided by exact integer comparison, never from the displayed
+  weight: `value x 10,000` against `bound x total`. Displayed weights are rounded
+  half-even to basis points and are not adjusted to sum to 10,000. Deviation is the
+  displayed weight minus the target.
+- An incomplete valuation, a negative line, or a total of zero or less gives no
+  weights.
+- The reserve values each eligible asset once, on its available quantity, with the
+  M011 mark. The unsettled amount is the value before the deduction minus the
+  available value, so the figures add up. The reserve needs only its own assets, so
+  a missing gold quote does not block it.
+- Progress is calculated only for goals whose version in effect is Active. An
+  incomplete valuation of the goal's scope, or a value of zero or less, gives no
+  percentage. The result also shows how much of the value is base-currency cash and
+  how much is marked to market.
+
+### Gain
+
+- **Realized gain** covers effective sales executed in the period. It is the
+  consideration, minus additional cash outflows, minus the cost from
+  `RealizedLotCostCalculator.Compute`. There is no second cost formula.
+- **Unrealized gain** at a date is the mark of the remaining quantity minus the
+  remaining cost. The remaining cost is the original cost minus the realized cost
+  of effective sales executed on or before that date.
+- The mark uses the price M011 selected, in the asset's own currency. A missing
+  exchange rate does not block a gain that never leaves its currency.
+- A lot whose purchase was reversed contributes neither cost nor quantity.
+- Cost and mark in different currencies, a negative lot quantity on the date, or a
+  held quantity that no lot explains gives a reason code and no gain.
+- Foreign cash has no acquisition cost, so it has no gain here. Its movement
+  appears as FX in the change explanation.
+
+### Change in value
+
+- Every transaction is classified once, by one classifier that the change
+  explanation, the returns and the review share:
+
+| Effective transaction | Treatment |
+|---|---|
+| Contribution, Withdrawal | External flow, converted at the rate selected for its execution date |
+| OpeningBalance | Its own line, at the mark for its execution date |
+| Buy, Sell, Transfer | Internal, no flow; recorded costs count |
+| Dividend, Income | Income |
+| Fee, Tax | Cost |
+| Adjustment, Expense, CorporateAction, or any trade across currencies | `UNSUPPORTED_EFFECT`, and no result |
+
+- A reversed original and its reversal are both left out.
+- `AdditionalCashOutflow`, `IncludedInConsideration` and `WithheldFromProceeds`
+  count once each as costs. `InformationalOnly` never counts, and spread is not a
+  cost.
+- **Investment result** = change in the M011 total - contributions + withdrawals -
+  openings. It splits into income - costs + FX + price movement + rounding.
+- For each foreign currency, FX is the starting value times the change in rate,
+  plus each flow or opening times the change since its own date. Everything else in
+  that currency is converted at the end rate. Physical gold is quoted in base
+  currency, so it has no FX part.
+- The rounding line can be at most `(n + 7) / 2` minor units, where `n` is the
+  number of valued lines at both dates. The seven are the three flow lines and the
+  four result lines. A larger value is a defect and fails closed.
+- If a start, end, flow or opening mark is missing or stale, the result and its
+  split are withheld and the gaps are named. Flows that can be valued still appear.
+
+### Returns
+
+- Flows come from the same classifier: one net amount per date, rounded once, at
+  the end of the day. Openings are flows.
+- Both measures need a complete start value above zero and a complete end value of
+  zero or more.
+- **Money-weighted return.** Find the daily growth factor `x` for which the start
+  value and the flows, grown by whole days, equal the end value. The period return
+  is `x^days - 1`.
+  - Use `BigInteger` fixed point at scale 10^40 and truncate after each
+    multiplication. Use no binary floating point and no tolerance setting.
+  - Bisect on one test: `x` is too low if any running balance is negative or the
+    final balance is below the end value. Stop when the bounds differ by one unit
+    and take the upper one.
+  - Accept it only if it reproduces the end value within one minor unit. Otherwise
+    return `NO_ADMISSIBLE_RATE`.
+  - The search is bounded by the largest return the result can hold. Beyond that
+    it returns `RETURN_OUT_OF_RANGE`. A probe may stop early only when that cannot
+    change its answer.
+- **Time-weighted return.** Multiply `(value on the flow date - flow) / previous
+  value` over every flow date and the end date, as one exact fraction. It needs a
+  complete M011 valuation on every flow date.
+- Results are signed E8 fractions, rounded half-even once. `BasisPoints` cannot
+  hold a negative return.
+- **Annualized** figures are `x^365 - 1`. For time-weighted return, `x` solves
+  `x^days = period factor` with the same method.
+- Every result states its dates, day count, flow timing, method code, oldest quote
+  age and the gate 21 limitation. The two measures are separate named fields and
+  are never presented as interchangeable.
+
+### Reason codes
+
+Names are proposals. Each is stable text, with its own test.
+
+| Code | Meaning |
+|---|---|
+| `VALUATION_INCOMPLETE` | A start, end or scope valuation is not Complete |
+| `FLOW_MARK_UNAVAILABLE` | A flow or opening has no eligible fresh mark |
+| `UNSUPPORTED_EFFECT` | The period holds an effect M012 cannot classify |
+| `TOTAL_NOT_POSITIVE`, `NEGATIVE_LINE` | Weights or progress would be meaningless |
+| `UNKNOWN_COST` | A sale used an Unknown-cost lot |
+| `COST_CURRENCY_MISMATCH` | Cost and proceeds or mark differ in currency |
+| `NEGATIVE_LOT_QUANTITY`, `UNALLOCATED_QUANTITY` | The lots do not explain the holding on that date |
+| `NO_OPENING_CAPITAL`, `CAPITAL_NOT_POSITIVE` | A return has no base to grow from |
+| `VALUATION_MISSING_ON_FLOW_DATE` | Time-weighted return only; lists every such date |
+| `NO_ADMISSIBLE_RATE`, `RETURN_OUT_OF_RANGE` | No reportable rate exists |
+| `TOO_MANY_FLOW_DATES` | More than 400 flow dates in the period |
+| `PERIOD_TOO_SHORT_TO_ANNUALIZE` | Shown beside a valid period return |
+
+### Monthly review
+
+- The start date must be before the review date, and the review date must not be
+  after the operating date.
+- The review combines the results above from one snapshot and recalculates none of
+  them. The versions in effect on the review date govern the whole review, even if
+  the policy changed during the period.
+- It also shows warnings that are not stored: backup state, price freshness, and
+  open reconciliation items from the latest run of each evidence record that has
+  not been superseded. "Never reconciled" is separate from "nothing open".
+- **Reviewed facts.** This one list is what a completed review stores, what the
+  confirmation fingerprint covers, and what staleness compares:
+  - both dates, the method versions, and the governing goal and policy version
+    identities;
+  - start and end totals with their coverage;
+  - contributions, withdrawals and openings;
+  - investment result, income, costs, FX, price movement and rounding;
+  - realized and unrealized gain per currency, with coverage;
+  - both returns, for the period and annualized;
+  - reserve available and minimum;
+  - value, weight and status per family; and
+  - value and progress per goal.
+
+  A withheld figure is stored as absent, with its reason code.
+- The review also stores its completion time, the optional note and the optional
+  next review date. These are not compared.
+- Completing sends the fingerprint the user saw. The use case looks up the receipt
+  first, then derives the review again inside the write transaction. If the
+  fingerprint differs, it writes nothing and returns a conflict; the typed note is
+  kept in the form.
+- Reviewing the same review date again creates a superseding review that names its
+  expected predecessor. There is one unbranched chain per household and review
+  date. Nothing is edited or deleted.
+- Opening a completed review returns stored and current facts as separate objects,
+  with the stale reasons or "not comparable".
+
+### Failure and restart
+
+- Every read is free of side effects. Equal inputs and method give equal results
+  after a restart.
+- A concurrent write is either seen by the whole read or by none of it.
+- M011's limit of 500 valuation lines applies. Above it, results are unavailable
+  and no partial figure is returned.
+
+## Worked examples
+
+All amounts are synthetic, in a currency with two minor digits. Every figure below
+was recalculated for this draft with exact integers and fractions.
+
+**1. Allocation and reserve.** A family worth 4,000.01 of 10,000.01 displays
+4,000 bp, but is above a 4,000 bp maximum: 400,001 x 10,000 = 4,000,010,000, which
+is more than 4,000 x 1,000,001 = 4,000,004,000. Three equal families display
+3,333 bp each, and the sum stays 9,999. Eligible cash of 1,297.00, of which 300.00
+has not settled, gives 997.00 available and a shortfall of 3.00 against 1,000.00.
+
+**2. Goal.** 9,999.99 of 10,000.00 displays 9,999 bp and is not reached. With a
+value of 9,000.00 and a minimum reserve of 1,000.00, progress is 9,000 bp, and
+8,000 bp after the reserve.
+
+**3. Gain.** A lot of 300 units costs 1,000.00. Sale 1 takes 100 units for 400.00
+with a 2.00 additional fee.
+
+- Its cost is 333.33 and its gain is 64.67. At a NAV of 4.25 the other 200 units
+  are worth 850.00 against 666.67, a gain of 183.33. A second sale of 100 units
+  costs 333.34. If sale 1 is reversed, the second sale costs 333.33.
+- Adding a 50-unit Unknown lot keeps 183.33 as a known subtotal and shows an
+  unmeasured mark of 212.50.
+- If the first posted sale is executed on 20 March and the second on 5 March, the
+  remaining cost is 666.66 on 10 March and 333.33 on 31 March.
+- 10 g of gold at 916,000 ppm with a bid of 60.00 per fine gram is worth 549.60.
+  Bought for 600.00, including a 30.00 making charge, its gain is -50.40.
+
+**4. Change in value.** At the start the household holds 1,000.00 cash, 100 units
+at NAV 10.00, and 100.00 foreign cash at 30.00: 5,000.00 in total.
+
+| Day | Event |
+|---|---|
+| 10 | Contribute 500.00 |
+| 12 | Buy 20 units for 202.00, including a 2.00 fee, plus a 1.00 additional fee |
+| 15 | Contribute 50.00 foreign at 31.00, which is 1,550.00 |
+| 28 | End: NAV 10.50, rate 32.00, total 7,357.00 |
+
+| Line | Amount |
+|---|---|
+| Contributions | 2,050.00 |
+| Costs | -3.00 |
+| FX: 100 x (32 - 30) + 50 x (32 - 31) | 250.00 |
+| Price movement, including trade-to-mark | 60.00 |
+| **Change in value** | **2,357.00** |
+
+The investment result is 307.00. Adding 10 units of a second fund as an opening at
+7.00, ending at 7.20, gives a change of 2,429.00, openings of 70.00 and price
+movement of 62.00.
+
+**5. Price and FX together.** 10 foreign units move from 5.00 to 6.00 while the rate
+moves from 30.00 to 33.00. The total is 480.00: FX 150.00 and price 330.00. With the
+start rate it would have been 180.00 and 300.00.
+
+**6. Returns.**
+
+| Case | Money-weighted | Time-weighted |
+|---|---|---|
+| Example 4, with totals of 5,560.00 on day 10 and 7,171.00 on day 15 | 5.092354% | 4.963992% |
+| 1,000.00, plus 500.00 on day 365, ending at 1,760.00 on day 730 | 21%, annualized 10% | Needs day 365 |
+| 1,000.00 grows to 2,000.00 by day 182, 2,000.00 is added, ends at 2,000.00 on day 365 | -46.357355% | 0% |
+| 1,000.00, +100.00 on day 30, -50.00 on day 60, +100.00 on day 90, ending at 1,200.00 on day 120 | 4.653624% | Needs each flow date |
+| 100.00, -230.00 on day 1, +132.00 on day 2, ending at 0.00 | `NO_ADMISSIBLE_RATE` | Needs each flow date |
+| 1,000.00, no flows, ending at 0.00 | -100% | -100% |
+
+In the second row, the total on day 365 before the flow is counted decides the
+time-weighted figure. In the fifth row, daily factors of 1.1 and 1.2 both solve the
+equation, and both need a negative balance.
+
+**7. Agreement.** With known costs, one currency, and no income, openings or
+transfer costs in the period, the investment result equals the realized gain plus
+the change in unrealized gain.
+
+## Invariants
+
+- No M012 command writes a ledger, lot, evidence, reconciliation or observation
+  row, and no goal, policy or review value enters ledger arithmetic.
+- Current weight, reserve level, progress, gain and return are derived on request.
+  None is stored as current state. The completed review stores dated copies that no
+  calculation reads.
+- Goals, policies and reviews are insert-only. Corrections add a version or a
+  superseding review.
+- `Money` stays in signed minor units, weights in integer basis points, and returns
+  in signed E8 fractions. No calculation type uses binary floating point.
+- Unknown, not defined, not applicable, unavailable and zero stay distinct.
+- ADR-009 remains the only source of realized cost, and M011 the only source of
+  marks.
+- The Domain stays independent of persistence and transport. There is no generic
+  repository, and versions are written only through their aggregate.
+- Names, purposes, rationales, notes and amounts stay out of logs, URLs and browser
+  storage. Loopback hosting, `Ready` gating, local assets and antiforgery stay.
+
