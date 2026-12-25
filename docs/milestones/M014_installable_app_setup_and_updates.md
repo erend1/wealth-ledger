@@ -68,7 +68,11 @@ is In Progress. See [PROJECT_STATE](../PROJECT_STATE.md).
   even when the database is healthy.
 - Every start fully verifies every package in the folder. Each check copies the
   package's plaintext database to the user's temporary folder. A process that is
-  killed leaves that copy behind, and nothing removes it later.
+  killed leaves that copy behind, and nothing removes it later. A killed backup
+  leaves its working folder and an unfinished package in the backup folder.
+- `LocalDataPathResolver` also examines the backup folder when it resolves the
+  database path, and `/setup/backup` reads the full status. Both can hang on a
+  drive that does not answer.
 - A missing database selects `StorageUninitialized`, whatever else is in the data
   folder. `SqliteLocalDatabaseInitializer` looks only for the database name and
   its SQLite companions.
@@ -568,10 +572,13 @@ The file has this shape. The values are examples.
 ```
 
 - `ledgerCreated` records earlier use, so that a lost database is not taken for a
-  first start. The host sets it to true when it creates the database or a backup,
-  and when settings are saved while a database exists. It also sets it when it
-  replaces an unreadable file, because earlier use cannot be ruled out then.
-  Nothing sets it back to false.
+  first start. Only the first save without a database writes false. The host sets
+  it to true when it creates the database or a backup, when it replaces an
+  unreadable file, and at any start that finds a database. Nothing sets it back to
+  false, and a missing member counts as true.
+- A failed write of `ledgerCreated` is shown to the user and does not stop the app.
+  A start writes only into a settings file that it could read, and never creates
+  one. Nothing is written while the file is switched off.
 - Both programs find the file at the default path, or at `Settings:FilePath`.
 - A write goes to a new file in the same folder, is flushed, and then replaces
   the old file. An interrupted write leaves the old or the new file, never a
@@ -634,11 +641,16 @@ today.
 ### Backup check at start
 
 - The host needs one verified backup of this ledger, not a check of all of them.
-  It looks at the packages newest first by file time, verifies them as today, and
-  stops at the first one that belongs to this ledger. The file time only sets the
-  order; it is never proof.
-- It tries at most 16 packages. The number of packages in the folder is never an
-  error, for the host or for `status` in the console.
+  It takes the 16 newest packages by file time. A time in the future sorts last,
+  so a new backup is always among them.
+- It reads the manifests of these packages and verifies them as today, starting
+  with the newest creation time in the manifest. It stops at the first one that
+  belongs to this ledger. That one is "the latest backup": the newest matching
+  package among those examined. Times only set the order; they are never proof.
+- `status` in the console and the pages that show backups use the same search. The
+  number of packages in the folder is never an error. `UnrelatedVerifiedBackupCount`
+  becomes `UnrelatedPackagesExamined` (new), because it no longer counts the whole
+  folder.
 - A folder that is missing, unreadable, or full of other packages is reported
   beside the database state and never replaces it.
 
@@ -646,17 +658,21 @@ today.
 |---|---|
 | A matching backup is found | `Ready` |
 | Folder missing or unreadable | `InitialBackupRequired`: reconnect the drive and check again, or choose another folder. The ledger is unchanged. |
-| None of the 16 newest packages matches | `InitialBackupRequired`: no recent backup of this ledger was found; make one now. The new one is the newest, so the next start finds it. |
-| The check was skipped (see "Launcher", step 6) | `InitialBackupRequired`: the folder did not answer; reconnect it or choose another folder. |
+| None of the 16 newest packages matches | `InitialBackupRequired`: no recent backup of this ledger was found; make one now. The next start finds it. |
+| The check was skipped (see "Launcher", step 7) | `InitialBackupRequired`: the folder did not answer; reconnect it or choose another folder. |
 
 - The app never deletes a backup. The guide explains how to move old ones away.
 - Each verification works in its own temporary folder with a lock file that its
   process keeps open. At start the host deletes leftover working folders whose
   lock is free. This covers the verification copies in the user's temporary
   folder and the working folder of an interrupted backup in the backup folder.
-  It follows no link, touches only its own folder names, and never touches a
-  `.wlbackup` file or anything in the `data` folder. A folder without the lock
-  file is left alone.
+- A backup writes its unfinished package inside that locked working folder too,
+  and moves it to the final name only after verification. Today it is written
+  beside the folder, where a cleanup could not recognize it safely.
+- The cleanup deletes only the file names that it expects and then the empty
+  folder. It never deletes recursively and follows no link. It never touches a
+  `.wlbackup` file or anything in the `data` folder. A folder with another file or
+  without the lock file stays.
 
 ### A missing ledger
 
@@ -677,6 +693,10 @@ offers depends on this table; the first matching row applies.
   It is protected like the existing suffixes. A crash during a first start then
   does not look like an interrupted recovery. The next creation removes a leftover
   `.wlinit` file under exclusive ownership.
+- An interrupted first start of a version before M014 can leave a `.wlrestore`
+  file although there was never a ledger. The first row still applies. The guide
+  tells such a user to move the `data` folder aside, never to delete it, and to
+  start again.
 - A backup folder from the command line or environment may be missing, as today,
   because the settings file is not in use. The other rows still apply.
 
@@ -698,34 +718,40 @@ offers depends on this table; the first matching row applies.
    error and protocol lines to standard output. After it accepts requests, it
    sends its actual address and mode. The launcher opens only an address that
    its own child sent and that is loopback.
-6. **Slow start.** While the host checks the database and backups, it sends
-   progress lines. They follow real work, such as bytes read, and not a timer.
-   There is no limit on the total time. After 10 seconds the launcher shows a
-   small notice with "Cancel". After 60 seconds without any line, or after
-   "Cancel", it stops the child. If the backup check was running, it offers to
-   start once more with a new argument. This start does not touch the saved folder
-   and treats it as unreadable. It can never select `Ready`, so the user reaches
-   the settings page and not the ledger. In any other case it shows a failure
+6. **Slow start.** The host checks the database first, without touching the backup
+   folder, and then the backups. It names each stage before it begins and sends
+   progress lines that follow real work, not a timer. `PRAGMA integrity_check`
+   reports from inside, through SQLite's progress handler. If #93 shows that this
+   does not work, that check is exempt from the silence limit instead. There is no
+   limit on the total time. After 10 seconds the launcher shows a small notice with
+   "Cancel", which always stays available. After 60 seconds without any line, or
+   after "Cancel", it stops the child. If the backup stage was running, it offers
+   to start without the backup check. In any other case it shows a failure
    message.
-7. **Stop.** The launcher sends "stop" on standard input. A closed input means
+7. **Start without the backup check.** A new argument selects it for one start. No
+   page and no path check touches the saved folder; its path is only compared as
+   text, and it counts as unreadable. `/setup` leads to `/setup/settings`. The
+   backup, upgrade, and storage pages lead there too and read no status. This start
+   can never select `Ready`.
+8. **Stop.** The launcher sends "stop" on standard input. A closed input means
    the same, so a crashed launcher also stops the host. The host finishes current
    requests and releases the database. After 30 seconds the launcher ends the
    process, except during a protected operation.
-8. **Protected operation.** The host sends "busy" and "idle" around database
+9. **Protected operation.** The host sends "busy" and "idle" around database
    creation, backup, and upgrade. While busy, Exit and Update wait and explain
    why, and a closed input does not end the operation. The launcher never ends
    the process in this state.
-9. **Restart.** After a finished setup step the page offers one button. It posts
-   to `/setup/restart` (new), the host sends "restart" and stops, and the
-   launcher starts it again on the same port. The page continues by itself with
-   a small local script, or through a link without JavaScript. If the port is
-   taken, the launcher uses a free one and opens a new tab.
-10. **Crash.** If the host ends unexpectedly, the launcher says so and offers to
+10. **Restart.** After a finished setup step the page offers one button. It posts
+    to `/setup/restart` (new), the host sends "restart" and stops, and the
+    launcher starts it again on the same port. The page continues by itself with
+    a small local script, or through a link without JavaScript. If the port is
+    taken, the launcher uses a free one and opens a new tab.
+11. **Crash.** If the host ends unexpectedly, the launcher says so and offers to
     start it again. It never restarts without the user's choice.
-11. **Tray menu.** Open; status and version; back up or change backup folder;
+12. **Tray menu.** Open; status and version; back up or change backup folder;
     check for updates; update settings; exit. All text is Turkish and comes from
     resource files.
-12. **Logs.** Host log lines go to the log folder, in at most five files of 1 MiB
+13. **Logs.** Host log lines go to the log folder, in at most five files of 1 MiB
     each. The privacy rules of OPS-010 apply unchanged, because these logs are
     now kept on disk. They hold no path, name, value, or request content.
 
@@ -756,10 +782,17 @@ confirmation, which is never preselected.
 | No reachable backup folder, or a full disk during backup | Stop before the first schema change. The database is unchanged. |
 | Failure during migration | Report the failure and the verified backup. Never delete, retry, or restore automatically. The next start reads the real state again. |
 | Process ended, or power lost, during migration | At the next start the database is healthy at some known migration, or it is `Blocked`. If healthy and older, the upgrade is offered again with a **new** backup. The first backup is kept. |
-| A repeated upgrade fails | The page lists the `pre-migration` backups of this ledger with their times. It says to restore the last one made **before** the interrupted attempt, because a later one can contain a partly changed schema. The guide has the console steps. |
+| An upgrade after an interrupted one fails | The page names the backup that the **first** interrupted attempt made before it changed anything, with its time, from the upgrade record. It says that entries made after that time are lost. A later backup can contain a partly changed schema. If the record is missing or unreadable, the page lists the `pre-migration` packages with their times, says that it cannot tell which one is right, and never guesses. The guide has the console steps. |
 | Abandoned `__EFMigrationsLock` row | Clear it only while holding exclusive ownership, only after the new backup is verified, and only as part of a confirmed upgrade. An upgrade never waits without a limit. |
 | Update installed, upgrade not yet done | The new app starts in `UpgradeRequired`. The user can upgrade or exit. The old database stays valid for its old app version. |
 | Second host or console at the same time | One proceeds and the other reports busy, as today. |
+
+**Upgrade record (new).** After the backup is verified and before the first schema
+change, the operation writes the backup's file name and time to a small file
+beside the database and flushes it. If that write fails, the upgrade stops there.
+A later attempt adds its own entry and keeps the first. A successful upgrade or a
+replacement of the database removes the record. The console command writes it too,
+because it uses the same operation.
 
 The verifier reports "newer" (new) when the known migration chain is an exact
 prefix of the applied one. It is an extra reason beside `Incompatible`, not a
@@ -916,15 +949,18 @@ settings save, the new value takes effect with the next process.
 The Operations console keeps its seven commands, exit codes, and options. It
 additionally reads `settings.json`, so an installed user need not repeat the
 backup options. Its list of accepted configuration keys gains only
-`Settings:FilePath`. Two results change: `status` no longer fails because of the
-number of packages, and `database initialize` refuses when recovery files exist.
+`Settings:FilePath`. Two commands change. `status` uses the bounded search of
+"Backup check at start", so it no longer fails because of the number of packages,
+and one of its lines is renamed. `database initialize` refuses when recovery files
+exist.
 
 ## Persistence impact
 
 **Database:** none. M014 adds no table and no EF Core migration.
 
-**New files:** `settings.json`, `updates.json`, and bounded logs, all outside the
-database, the backup package, and the repository. The settings file contains a
+**New files:** `settings.json`, `updates.json`, bounded logs, and, during an
+upgrade, the upgrade record. All are outside the database, the backup package, and
+the repository. The settings file contains a
 private path, so it is never logged, packaged, or uploaded. A `.wlbackup`
 package does not contain settings; after moving to a new computer the user
 chooses the folder again.
@@ -972,16 +1008,19 @@ Backup check and missing ledger
 12. With 257 packages in the folder, a healthy ledger starts in `Ready` when a
     recent package matches. It starts in `InitialBackupRequired`, with the
     settings page, when none of the 16 newest matches. `status` in the console
-    reports the database state in both cases.
+    reports the database state and the same result. A backup made now is found
+    even when other packages have file times in the future.
 13. A missing, unreadable, or silent backup folder never gives `Blocked` for a
     healthy ledger. The user can reach `/setup/settings` and choose another
-    folder.
+    folder, also when the saved folder never answers.
 14. A large, slow folder that keeps making progress is not stopped, however long
-    it takes. A host that sends no line for 60 seconds is stopped, and the start
-    without the backup check never selects `Ready`.
+    it takes, and neither is an integrity check longer than 60 seconds. A host
+    that sends no line for 60 seconds is stopped, and the start without the backup
+    check never selects `Ready`.
 15. After a forced stop during verification or backup, the next start removes the
-    plaintext working copy. It removes no working copy that another process is
-    using, no package, and no file in the `data` folder.
+    plaintext working copy and the unfinished package. It removes no working copy
+    that another process is using, no finished package, no unexpected file, and no
+    file in the `data` folder.
 16. Every row of "A missing ledger" is proved on the page and, for recovery files,
     in the console. This includes a replacement stopped between its two moves and
     an unplugged backup drive. No row creates a database without the user's
@@ -1022,7 +1061,9 @@ Upgrade
 30. A test rejects any migration with a command that runs outside a transaction,
     and a deliberate example proves that the test detects one.
 31. A synthetic ledger with a partly changed schema and no history row is
-    recovered from the `pre-migration` backup made before the interruption.
+    recovered from the backup that the interrupted attempt made before it changed
+    anything. The page names that file after a restart and after a second failed
+    attempt. Without the record it lists the packages and names none as right.
 32. A newer database is refused with its own message and is byte-for-byte
     unchanged.
 33. The one supported way back to an older version works from the guide.
@@ -1088,10 +1129,17 @@ None. Domain behavior does not change.
 - Return to an older version: newer console restore first, then the older app.
 - Replacement of an empty, newly created database by a verified package.
 - Backup check: 0, 1, 16, 17, 256, and 257 packages; packages of another ledger;
-  damaged packages; wrong file times; an unreadable folder; and a large folder on
-  slow storage.
-- Leftover working folders: free lock, held lock, no lock file, and a link in
-  place of a folder.
+  damaged packages; wrong and future file times; an unreadable folder; and a large
+  folder on slow storage.
+- A backup folder that never answers: every page and path check of the start
+  without the backup check, and saving another folder.
+- An integrity check that is slower than the silence limit.
+- `ledgerCreated`: missing, false with a database present, a failed write, and a
+  settings file that is switched off.
+- The upgrade record: a failed write, a stop before and after it, a second attempt,
+  and a missing or damaged record.
+- Leftover working folders: free lock, held lock, no lock file, an unexpected file,
+  an unfinished package, and a link in place of a folder.
 - A replacement stopped before, between, and after its two moves, and a creation
   stopped before its move.
 - The commands of every migration, checked for suppressed transactions, and a
@@ -1169,7 +1217,8 @@ under the real per-user folders. Manual runs of the host or console follow
   runs. Canonical documents are English. A Turkish edition for the household
   would need the owner's exception to that rule.
 - `docs/OPERATIONS.md`: settings file, precedence, packaged console, upgrade in
-  the app, abandoned lock, and recovery. "Deliberately replace the active
+  the app, abandoned lock, and recovery. The text on the limit of 256 packages and
+  on `UnrelatedVerifiedBackupCount` changes. "Deliberately replace the active
   database" gains the steps after a crash: move the `data` folder aside, then
   create and replace.
 - `docs/SECURITY_OPERATIONS.md`: OPS-001, OPS-003, OPS-004, OPS-005, OPS-009, and
@@ -1211,8 +1260,8 @@ These points differ from the issue texts:
   slow start, the start without the backup check, and the allow-list of
   variables. It uses a ready message instead of a health route.
 - **#95** gains the abandoned-lock case, separates "newer" from "diverged",
-  proves the way back to an older version, and rejects non-transactional
-  migrations.
+  proves the way back to an older version, rejects non-transactional migrations,
+  and records the backup of each upgrade attempt.
 - **#96** gains the packaging trial, separate `host` and `ops` folders,
   third-party notices, a verified attestation, and the runtime patch duty. It
   needs a `workflow_call` trigger in `verify.yml`. There is no default backup folder to compare with.
