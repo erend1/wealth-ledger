@@ -202,5 +202,7 @@ public sealed class CoreLedgerVerticalSliceTests
         }
 
         public override DateTimeOffset GetUtcNow() => _utcNow;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

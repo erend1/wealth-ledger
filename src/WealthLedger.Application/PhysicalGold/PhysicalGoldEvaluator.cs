@@ -1,3 +1,4 @@
+using WealthLedger.Application.Common;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Ledger;
@@ -533,7 +534,7 @@ internal static class PhysicalGoldEvaluator
     {
         ValidateExecutionDate(
             executionDate, evaluatedAtUtc, operatingTimeZone);
-        var currentDate = GetLocalDate(evaluatedAtUtc, operatingTimeZone);
+        var currentDate = OperatingDate.At(evaluatedAtUtc, operatingTimeZone);
         if (orderDate > currentDate || settlementDate > currentDate)
         {
             throw PhysicalGoldException.Invalid(
@@ -554,19 +555,13 @@ internal static class PhysicalGoldEvaluator
         DateTimeOffset evaluatedAtUtc,
         TimeZoneInfo operatingTimeZone)
     {
-        if (executionDate > GetLocalDate(evaluatedAtUtc, operatingTimeZone))
+        if (executionDate > OperatingDate.At(evaluatedAtUtc, operatingTimeZone))
         {
             throw PhysicalGoldException.Invalid(
                 PhysicalGoldErrorCodes.DateInFuture,
                 "A completed physical-gold activity cannot carry a future date.");
         }
     }
-
-    private static DateOnly GetLocalDate(
-        DateTimeOffset evaluatedAtUtc,
-        TimeZoneInfo operatingTimeZone)
-        => DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(evaluatedAtUtc, operatingTimeZone).DateTime);
 
     private static void ValidateCommonReferences(
         Guid householdId,
