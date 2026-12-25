@@ -186,5 +186,7 @@ public sealed class SqliteDatabaseVerifierTests
         }
 
         public override DateTimeOffset GetUtcNow() => _utcNow;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

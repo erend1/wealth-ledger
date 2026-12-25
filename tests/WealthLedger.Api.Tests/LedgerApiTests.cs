@@ -397,6 +397,50 @@ public sealed class LedgerApiTests
     }
 
     [Fact]
+    public async Task Contribution_WithFutureExecutionDate_IsRefusedAndWritesNothing()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var host = factory.WithWebHostBuilder(
+            builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(
+                    new FixedHostClock(
+                        new DateTimeOffset(2026, 9, 1, 10, 0, 0, TimeSpan.Zero)));
+            }));
+        using var client = host.CreateClient();
+
+        client.DefaultRequestHeaders.Add(
+            "Idempotency-Key",
+            "api-contribution-future-001");
+
+        var response = await client.PostAsJsonAsync(
+            "/api/ledger/contributions",
+            CreateContributionRequest(factory.ReadySetup) with
+            {
+                ExecutionDate = new DateOnly(2026, 9, 2)
+            });
+
+        Assert.Equal(
+            HttpStatusCode.UnprocessableEntity,
+            response.StatusCode);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ProblemDetails>();
+
+        Assert.NotNull(problem);
+        Assert.Equal("Ledger rule violation", problem.Title);
+        Assert.Contains("future", problem.Detail);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider
+            .GetRequiredService<WealthLedgerDbContext>();
+
+        Assert.Equal(0, await context.LedgerTransactions.CountAsync());
+        Assert.Equal(0, await context.CommandReceipts.CountAsync());
+    }
+
+    [Fact]
     public async Task PersistenceFailure_ReturnsSanitizedConflictProblem()
     {
         using var factory = new WealthLedgerApiFactory();
@@ -894,6 +938,13 @@ public sealed class LedgerApiTests
             .ReadFromJsonAsync<PositionResponse>();
 
         return Assert.IsType<PositionResponse>(position);
+    }
+
+    private sealed class FixedHostClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     private sealed class FailingPostingStore : ILedgerPostingStore, ILedgerSubmissionStore
