@@ -222,6 +222,57 @@ public sealed class ListEvidenceObservationsUseCase
     }
 }
 
+/// <summary>
+/// Lists the evidence linked to one transaction, newest effective date first,
+/// up to a fixed limit.
+/// </summary>
+/// <remarks>
+/// Superseded records stay in the list with their successor identified.
+/// Attachments are never read.
+/// </remarks>
+public sealed class ListTransactionEvidenceUseCase
+{
+    /// <summary>
+    /// The most records returned. Nothing limits how many evidence records
+    /// link to one transaction.
+    /// </summary>
+    public const int MaximumItems = 20;
+
+    private readonly IEvidenceReadStore _readStore;
+
+    public ListTransactionEvidenceUseCase(IEvidenceReadStore readStore)
+    {
+        _readStore = readStore
+            ?? throw new ArgumentNullException(nameof(readStore));
+    }
+
+    public async Task<TransactionEvidenceList> ExecuteAsync(
+        ListTransactionEvidenceQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        if (query.HouseholdId == Guid.Empty || query.TransactionId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Household and transaction identities cannot be empty.",
+                nameof(query));
+        }
+
+        // One extra row tells whether more exist without counting them.
+        var rows = await _readStore.ListByTransactionAsync(
+            query.HouseholdId,
+            query.TransactionId,
+            MaximumItems + 1,
+            cancellationToken);
+
+        return new TransactionEvidenceList(
+            query.TransactionId,
+            rows.Take(MaximumItems).ToArray(),
+            HasMore: rows.Count > MaximumItems);
+    }
+}
+
 internal static class EvidenceReadValidation
 {
     internal static void EnsureIdentities(Guid householdId, Guid evidenceId)

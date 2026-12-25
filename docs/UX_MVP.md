@@ -363,6 +363,18 @@ A transaction detail must show:
 - creation and posting timestamps;
 - links to affected positions and evidence metadata.
 
+The linked-evidence section lists each record's label, source kind, effective
+date and superseded state, with a link to its evidence page. It shows the 20
+newest records by effective date and says when more exist. It is review context
+beside the ledger explanation, not part of it:
+
+- the section says that a link does not prove the transaction correct;
+- it shows metadata only: no file is read, previewed or offered there;
+- it has no link editing; links are added from the evidence page;
+- a transaction without evidence says so and names where links are added;
+- if the evidence cannot be read, the section alone shows a sanitized
+  unavailable state and the ledger explanation stays complete.
+
 Reverse begins with a dependency check and an explanation. If a reversal is
 allowed, the UI previews the exact inverse effect. If blocked, it identifies the
 later dependent activity without exposing storage internals.
@@ -620,7 +632,7 @@ with reduced motion and forced colors:
 - Assets filtered to one account, and a position followed to its Ledger
   search, its lot and the lot's acquisition transaction;
 - evidence recorded with an in-memory synthetic PDF and linked to a candidate
-  transaction;
+  transaction, then followed from that transaction to the evidence and back;
 - one matching and one out-of-tolerance gold count, each through the review
   step;
 - a run, and a documented exception on the out-of-tolerance item.

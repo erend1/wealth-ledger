@@ -884,5 +884,12 @@ public sealed class EvidenceUseCaseTests
             Guid evidenceId,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TransactionEvidenceItem>> ListByTransactionAsync(
+            Guid householdId,
+            Guid transactionId,
+            int take,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
     }
 }

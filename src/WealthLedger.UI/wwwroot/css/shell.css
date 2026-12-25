@@ -144,6 +144,11 @@ fieldset.panel > legend,
     margin-block-start: 0;
 }
 
+/* Card headings can be free text, such as an evidence label. */
+.entry-card h3 {
+    overflow-wrap: anywhere;
+}
+
 .summary-card--warning {
     border-color: #e1b886;
     background: var(--warning-bg);

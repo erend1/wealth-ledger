@@ -151,6 +151,41 @@ public sealed record EvidenceTransactionLinkItem(
     DateOnly? ExecutionDate,
     DateTimeOffset LinkedAtUtc);
 
+public sealed record ListTransactionEvidenceQuery(
+    Guid HouseholdId,
+    Guid TransactionId);
+
+/// <summary>
+/// The newest evidence linked to one transaction, up to
+/// <see cref="ListTransactionEvidenceUseCase.MaximumItems"/> records.
+/// </summary>
+/// <remarks>
+/// A link is review context. It is not a ledger fact and does not prove the
+/// transaction correct.
+/// </remarks>
+public sealed record TransactionEvidenceList(
+    Guid TransactionId,
+    IReadOnlyList<TransactionEvidenceItem> Items,
+    bool HasMore)
+{
+    public override string ToString() => nameof(TransactionEvidenceList);
+}
+
+/// <summary>
+/// Metadata of one linked evidence record. Never carries attachment metadata
+/// or bytes.
+/// </summary>
+public sealed record TransactionEvidenceItem(
+    Guid EvidenceId,
+    EvidenceSourceKind SourceKind,
+    DateOnly EffectiveDate,
+    string Label,
+    Guid? SupersededByEvidenceId)
+{
+    // The label is private text; never print it.
+    public override string ToString() => nameof(TransactionEvidenceItem);
+}
+
 /// <summary>
 /// Adds exact observed quantities to an existing evidence record.
 /// </summary>
