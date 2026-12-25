@@ -1,7 +1,4 @@
-using System.Data.Common;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Infrastructure.Persistence;
@@ -203,13 +200,7 @@ public sealed class TransactionEvidenceReadTests
                     attachment: EvidenceTestData.PdfUpload()));
         }
 
-        var interceptor = new ReaderCommandInterceptor();
-        var options = new DbContextOptionsBuilder<WealthLedgerDbContext>()
-            .UseSqlite(database.ConnectionString)
-            .AddInterceptors(interceptor)
-            .Options;
-
-        await using (var context = new WealthLedgerDbContext(options))
+        var commands = await QueryPlanCapture.CaptureAsync(database, async context =>
         {
             var list = await new ListTransactionEvidenceUseCase(new EfCoreEvidenceReadStore(context))
                 .ExecuteAsync(new ListTransactionEvidenceQuery(
@@ -217,10 +208,10 @@ public sealed class TransactionEvidenceReadTests
                     fixture.FirstPostedId));
 
             Assert.Single(list.Items);
-        }
+        });
 
-        var captured = Assert.Single(interceptor.Commands);
-        var details = await ExplainAsync(database, captured);
+        var captured = Assert.Single(commands);
+        var details = await QueryPlanCapture.ExplainAsync(database, captured);
         _output.WriteLine(captured.CommandText);
         _output.WriteLine(string.Join(Environment.NewLine, details));
 
@@ -324,54 +315,5 @@ public sealed class TransactionEvidenceReadTests
         await using var context = database.CreateContext();
         return await new ListTransactionEvidenceUseCase(new EfCoreEvidenceReadStore(context))
             .ExecuteAsync(new ListTransactionEvidenceQuery(householdId, transactionId));
-    }
-
-    private static async Task<IReadOnlyList<string>> ExplainAsync(
-        SqliteTestDatabase database,
-        CapturedCommand captured)
-    {
-        await using var connection = new SqliteConnection(database.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "EXPLAIN QUERY PLAN " + captured.CommandText;
-
-        foreach (var (name, value) in captured.Parameters)
-        {
-            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
-        }
-
-        var details = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            details.Add(reader.GetString(3));
-        }
-
-        return details;
-    }
-
-    private sealed record CapturedCommand(
-        string CommandText,
-        IReadOnlyList<(string Name, object? Value)> Parameters);
-
-    private sealed class ReaderCommandInterceptor : DbCommandInterceptor
-    {
-        internal List<CapturedCommand> Commands { get; } = [];
-
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default)
-        {
-            Commands.Add(new CapturedCommand(
-                command.CommandText,
-                command.Parameters
-                    .Cast<DbParameter>()
-                    .Select(parameter => (parameter.ParameterName, parameter.Value))
-                    .ToArray()));
-            return ValueTask.FromResult(result);
-        }
     }
 }
