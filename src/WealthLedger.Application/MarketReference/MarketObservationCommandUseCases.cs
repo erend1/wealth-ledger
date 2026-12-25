@@ -1,3 +1,4 @@
+using WealthLedger.Application.Common;
 using WealthLedger.Domain.MarketReference;
 
 namespace WealthLedger.Application.MarketReference;
@@ -68,13 +69,8 @@ public sealed class RecordMarketObservationUseCase
         DateOnly effectiveDate,
         DateTimeOffset recordedAtUtc)
     {
-        var operatingDate = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(
-                    recordedAtUtc,
-                    _timeProvider.LocalTimeZone)
-                .DateTime);
-
-        if (effectiveDate > operatingDate)
+        if (effectiveDate
+            > OperatingDate.At(recordedAtUtc, _timeProvider.LocalTimeZone))
         {
             throw MarketObservationException.Invalid(
                 MarketObservationErrorCodes.EffectiveDateInFuture,
