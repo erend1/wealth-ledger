@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WealthLedger.Application.Common;
 
 namespace WealthLedger.Application.Navigation;
 
@@ -34,11 +34,6 @@ internal static class NavigationCursorCodec
     private const int MaximumEncodedLength = 1_024;
     private const int MaximumDecodedLength = 768;
     private const int RequiredPropertyCount = 7;
-
-    private static readonly UTF8Encoding StrictUtf8 =
-        new(
-            encoderShouldEmitUTF8Identifier: false,
-            throwOnInvalidBytes: true);
 
     internal static string EncodeCreatedAt(
         string resource,
@@ -197,10 +192,7 @@ internal static class NavigationCursorCodec
                 "The navigation cursor payload exceeded its fixed bound.");
         }
 
-        return Convert.ToBase64String(bytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        return CursorTextEncoding.Encode(bytes);
     }
 
     private static CursorPayload DecodeAndValidateScope(
@@ -209,48 +201,11 @@ internal static class NavigationCursorCodec
         Guid? expectedHouseholdId,
         bool? expectedIncludeInactive)
     {
-        if (string.IsNullOrWhiteSpace(cursor)
-            || cursor.Length > MaximumEncodedLength
-            || cursor.Any(
-                value => !(
-                    value is >= 'A' and <= 'Z'
-                    or >= 'a' and <= 'z'
-                    or >= '0' and <= '9'
-                    or '-'
-                    or '_')))
-        {
-            throw InvalidCursor();
-        }
-
-        byte[] bytes;
-
-        try
-        {
-            var base64 = cursor
-                .Replace('-', '+')
-                .Replace('_', '/');
-            var remainder = base64.Length % 4;
-
-            if (remainder == 1)
-            {
-                throw InvalidCursor();
-            }
-
-            if (remainder != 0)
-            {
-                base64 = base64.PadRight(
-                    base64.Length + (4 - remainder),
-                    '=');
-            }
-
-            bytes = Convert.FromBase64String(base64);
-        }
-        catch (FormatException)
-        {
-            throw InvalidCursor();
-        }
-
-        if (bytes.Length == 0 || bytes.Length > MaximumDecodedLength)
+        if (!CursorTextEncoding.TryDecode(
+                cursor,
+                MaximumEncodedLength,
+                MaximumDecodedLength,
+                out var json))
         {
             throw InvalidCursor();
         }
@@ -259,7 +214,6 @@ internal static class NavigationCursorCodec
 
         try
         {
-            var json = StrictUtf8.GetString(bytes);
             using var document = JsonDocument.Parse(
                 json,
                 new JsonDocumentOptions
@@ -275,7 +229,6 @@ internal static class NavigationCursorCodec
         }
         catch (Exception exception)
             when (exception is JsonException
-                  or DecoderFallbackException
                   or InvalidOperationException)
         {
             throw InvalidCursor();

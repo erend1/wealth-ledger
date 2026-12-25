@@ -17,8 +17,6 @@ namespace WealthLedger.Infrastructure.Persistence;
 public sealed class EfCoreEvidenceStore : IEvidenceStore
 {
     private const int SqliteConstraint = 19;
-    private const int SqliteConstraintPrimaryKey = 1555;
-    private const int SqliteConstraintUnique = 2067;
 
     private readonly WealthLedgerDbContext _dbContext;
 
@@ -154,7 +152,7 @@ public sealed class EfCoreEvidenceStore : IEvidenceStore
                 Receipt: receipt);
         }
         catch (DbUpdateException exception)
-            when (writingReceipt && IsKeyCollision(exception))
+            when (writingReceipt && SqliteKeyCollision.IsKeyCollision(exception))
         {
             _dbContext.ChangeTracker.Clear();
 
@@ -501,14 +499,6 @@ public sealed class EfCoreEvidenceStore : IEvidenceStore
             EvidenceErrorCodes.ObservationConflict,
             "The evidence record already holds different observed facts for this scope; supersede the record to correct them.",
             innerException);
-
-    private static bool IsKeyCollision(DbUpdateException exception)
-        => exception.InnerException is SqliteException
-        {
-            SqliteErrorCode: SqliteConstraint,
-            SqliteExtendedErrorCode:
-                SqliteConstraintPrimaryKey or SqliteConstraintUnique
-        };
 
     /// <summary>
     /// Maps a database guard that fired after Application validation, which
