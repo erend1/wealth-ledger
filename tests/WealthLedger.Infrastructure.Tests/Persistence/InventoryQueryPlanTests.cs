@@ -1,12 +1,9 @@
-using System.Data.Common;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Domain.Lots;
 using WealthLedger.Domain.ValueObjects;
 using WealthLedger.Infrastructure.Persistence;
 using Xunit.Abstractions;
+using static WealthLedger.Infrastructure.Tests.Persistence.QueryPlanCapture;
 
 namespace WealthLedger.Infrastructure.Tests.Persistence;
 
@@ -104,96 +101,27 @@ public sealed class InventoryQueryPlanTests
         }
     }
 
-    private static async Task<IReadOnlyList<CapturedCommand>>
+    private static Task<IReadOnlyList<CapturedCommand>>
         CaptureInventoryCommandsAsync(
             SqliteTestDatabase database,
             Guid? accountId,
             Guid? assetId,
             DateOnly? asOf)
-    {
-        var interceptor = new ReaderCommandInterceptor();
-        var options = new DbContextOptionsBuilder<WealthLedgerDbContext>()
-            .UseSqlite(database.ConnectionString)
-            .AddInterceptors(interceptor)
-            .Options;
-
-        await using var context = new WealthLedgerDbContext(options);
-        var store = new EfCoreInventoryReadStore(context);
-        _ = await store.ListPositionEntryFactsAsync(
-            CoreLedgerTestData.HouseholdId,
-            null,
-            accountId,
-            null,
-            assetId,
-            asOf);
-        _ = await store.ListLotFactsAsync(
-            CoreLedgerTestData.HouseholdId,
-            assetId,
-            asOf);
-
-        return interceptor.Commands;
-    }
-
-    private static async Task<IReadOnlyList<string>> ExplainAsync(
-        SqliteTestDatabase database,
-        CapturedCommand captured)
-    {
-        await using var connection = new SqliteConnection(
-            database.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "EXPLAIN QUERY PLAN " + captured.CommandText;
-
-        foreach (var parameter in captured.Parameters)
+        => CaptureAsync(database, async context =>
         {
-            command.Parameters.AddWithValue(
-                parameter.Name,
-                parameter.Value ?? DBNull.Value);
-        }
-
-        var details = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            details.Add(reader.GetString(3));
-        }
-
-        return details;
-    }
-
-    private sealed record CapturedParameter(string Name, object? Value);
-
-    private sealed record CapturedCommand(
-        string CommandText,
-        IReadOnlyList<CapturedParameter> Parameters);
-
-    private sealed class ReaderCommandInterceptor : DbCommandInterceptor
-    {
-        private readonly List<CapturedCommand> _commands = [];
-
-        internal IReadOnlyList<CapturedCommand> Commands => _commands;
-
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default)
-        {
-            _commands.Add(
-                new CapturedCommand(
-                    command.CommandText,
-                    command.Parameters
-                        .Cast<DbParameter>()
-                        .Select(
-                            parameter => new CapturedParameter(
-                                parameter.ParameterName,
-                                parameter.Value))
-                        .ToArray()));
-            return ValueTask.FromResult(result);
-        }
-    }
+            var store = new EfCoreInventoryReadStore(context);
+            _ = await store.ListPositionEntryFactsAsync(
+                CoreLedgerTestData.HouseholdId,
+                null,
+                accountId,
+                null,
+                assetId,
+                asOf);
+            _ = await store.ListLotFactsAsync(
+                CoreLedgerTestData.HouseholdId,
+                assetId,
+                asOf);
+        });
 
     private sealed class FixedTimeProvider : TimeProvider
     {
