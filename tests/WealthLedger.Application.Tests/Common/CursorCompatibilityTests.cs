@@ -2,8 +2,10 @@ using System.Text;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Application.Inventory;
 using WealthLedger.Application.LedgerSearch;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Application.Reconciliation;
+using WealthLedger.Domain.MarketReference;
 
 namespace WealthLedger.Application.Tests.Common;
 
@@ -76,6 +78,13 @@ public sealed class CursorCompatibilityTests
         + "MzQ1NjdcdTAwMkIwMDowMCIsImkiOiIyMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAw"
         + "MDIifQ";
 
+    private const string MarketObservationCursor =
+        "eyJ2IjoxLCJyIjoiTUFSS0VUX09CU0VSVkFUSU9OX0hJU1RPUlkiLCJoIjoiMTAwMDAwMDAtMDAw"
+        + "MC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwicyI6IkZVTkRfTkFWOjMwMDAwMDAwLTAwMDAtMDAw"
+        + "MC0wMDAwLTAwMDAwMDAwMDAwMyIsImQiOiIyMDI2LTA5LTAxIiwiYyI6IjIwMjYtMDktMDJUMDg6"
+        + "MTU6MzAuMTIzNDU2N1x1MDAyQjAwOjAwIiwiaSI6IjIwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAw"
+        + "MDAwMDAwMDAwMiJ9";
+
     private const string Fingerprint =
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private const string OtherFingerprint =
@@ -104,6 +113,9 @@ public sealed class CursorCompatibilityTests
         new("\u00DC+~~~???", AcquiredOn: null, ItemId);
     private static readonly EvidenceCursorKey EvidenceKey = new(Date, Timestamp, ItemId);
     private static readonly ReconciliationRunCursorKey RunKey = new(Timestamp, ItemId);
+    private static readonly MarketObservationCursorKey ObservationKey = new(Date, Timestamp, ItemId);
+    private static readonly MarketSeries FundSeries =
+        MarketSeries.Create(MarketSeriesKind.FundNav, EvidenceId);
 
     [Fact]
     public void Encode_ProducesThePinnedText()
@@ -144,6 +156,9 @@ public sealed class CursorCompatibilityTests
         Assert.Equal(
             ReconciliationUnfilteredCursor,
             ReconciliationCursorCodec.Encode(HouseholdId, null, RunKey));
+        Assert.Equal(
+            MarketObservationCursor,
+            MarketObservationCursorCodec.Encode(HouseholdId, FundSeries, ObservationKey));
     }
 
     [Fact]
@@ -186,6 +201,7 @@ public sealed class CursorCompatibilityTests
             RunKey,
             ReconciliationCursorCodec.Decode(
                 ReconciliationUnfilteredCursor, HouseholdId, null));
+        Assert.Equal(ObservationKey, DecodeMarketObservation(MarketObservationCursor));
     }
 
     [Fact]
@@ -226,6 +242,9 @@ public sealed class CursorCompatibilityTests
         Assert.Equal(LotKey, DecodeInventory(Pad(InventoryCursor, 2_048)));
         Assert.Equal(EvidenceKey, DecodeEvidence(Pad(EvidenceCursor, 384)));
         Assert.Equal(RunKey, DecodeReconciliation(Pad(ReconciliationCursor, 384)));
+        Assert.Equal(
+            ObservationKey,
+            DecodeMarketObservation(Pad(MarketObservationCursor, 384)));
 
         AssertInvalidInEveryFamily(
             family => family switch
@@ -234,6 +253,7 @@ public sealed class CursorCompatibilityTests
                 Family.LedgerSearch => Pad(LedgerSearchCursor, 769),
                 Family.Inventory => Pad(InventoryCursor, 2_049),
                 Family.Evidence => Pad(EvidenceCursor, 385),
+                Family.MarketObservation => Pad(MarketObservationCursor, 385),
                 _ => Pad(ReconciliationCursor, 385)
             });
         AssertInvalidInEveryFamily(_ => new string('A', 2_817));
@@ -296,6 +316,20 @@ public sealed class CursorCompatibilityTests
                     () => ReconciliationCursorCodec.Decode(
                         ReconciliationCursor, household, evidence)).ErrorCode);
         }
+
+        foreach (var (household, series) in new[]
+                 {
+                     (OtherId, FundSeries),
+                     (HouseholdId, MarketSeries.Create(MarketSeriesKind.FundNav, OtherId)),
+                     (HouseholdId, MarketSeries.Create(MarketSeriesKind.EquityClose, EvidenceId))
+                 })
+        {
+            Assert.Equal(
+                MarketObservationErrorCodes.CursorScopeMismatch,
+                Assert.Throws<MarketObservationException>(
+                    () => MarketObservationCursorCodec.Decode(
+                        MarketObservationCursor, household, series)).ErrorCode);
+        }
     }
 
     private static void AssertInvalidInEveryFamily(Func<Family, string> cursorFor)
@@ -320,6 +354,10 @@ public sealed class CursorCompatibilityTests
             ReconciliationErrorCodes.CursorInvalid,
             Assert.Throws<ReconciliationException>(
                 () => DecodeReconciliation(cursorFor(Family.Reconciliation))).ErrorCode);
+        Assert.Equal(
+            MarketObservationErrorCodes.CursorInvalid,
+            Assert.Throws<MarketObservationException>(
+                () => DecodeMarketObservation(cursorFor(Family.MarketObservation))).ErrorCode);
     }
 
     private static void AssertNavigationMismatch(Func<object?> decode)
@@ -342,6 +380,9 @@ public sealed class CursorCompatibilityTests
 
     private static ReconciliationRunCursorKey? DecodeReconciliation(string cursor)
         => ReconciliationCursorCodec.Decode(cursor, HouseholdId, EvidenceId);
+
+    private static MarketObservationCursorKey? DecodeMarketObservation(string cursor)
+        => MarketObservationCursorCodec.Decode(cursor, HouseholdId, FundSeries);
 
     private static string Pad(string cursor, int decodedLength)
     {
@@ -367,6 +408,7 @@ public sealed class CursorCompatibilityTests
         LedgerSearch,
         Inventory,
         Evidence,
-        Reconciliation
+        Reconciliation,
+        MarketObservation
     }
 }
