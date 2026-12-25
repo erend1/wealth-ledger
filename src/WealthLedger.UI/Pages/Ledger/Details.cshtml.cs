@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using WealthLedger.Application.Evidence;
 using WealthLedger.Application.LocalData;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Domain.Lots;
@@ -16,12 +17,14 @@ public sealed class DetailsModel : PageModel
 {
     private readonly ReadyHouseholdResolver _householdResolver;
     private readonly GetLedgerTransactionExplanationUseCase _getExplanation;
+    private readonly ListTransactionEvidenceUseCase _listEvidence;
     private readonly ValuePresenter _values;
     private readonly PresentationCulture _presentationCulture;
 
     public DetailsModel(
         ReadyHouseholdResolver householdResolver,
         GetLedgerTransactionExplanationUseCase getExplanation,
+        ListTransactionEvidenceUseCase listEvidence,
         ValuePresenter values,
         PresentationCulture presentationCulture)
     {
@@ -29,6 +32,8 @@ public sealed class DetailsModel : PageModel
             ?? throw new ArgumentNullException(nameof(householdResolver));
         _getExplanation = getExplanation
             ?? throw new ArgumentNullException(nameof(getExplanation));
+        _listEvidence = listEvidence
+            ?? throw new ArgumentNullException(nameof(listEvidence));
         _values = values ?? throw new ArgumentNullException(nameof(values));
         _presentationCulture = presentationCulture
             ?? throw new ArgumentNullException(nameof(presentationCulture));
@@ -43,6 +48,11 @@ public sealed class DetailsModel : PageModel
     public string HouseholdStateResourceKey { get; private set; } = string.Empty;
 
     public TransactionExplanationDisplay? Transaction { get; private set; }
+
+    /// <summary>
+    /// The linked evidence, or null when only that read failed.
+    /// </summary>
+    public TransactionEvidenceDisplay? Evidence { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(
         string? transactionId,
@@ -96,7 +106,47 @@ public sealed class DetailsModel : PageModel
             Response.StatusCode = StatusCodes.Status409Conflict;
         }
 
+        if (Transaction is not null)
+        {
+            await LoadEvidenceAsync(
+                Transaction.HouseholdId,
+                Transaction.TransactionId,
+                cancellationToken);
+        }
+
         return Page();
+    }
+
+    /// <summary>
+    /// Reads the linked evidence apart from the ledger explanation, so a
+    /// failure here never hides the recorded facts.
+    /// </summary>
+    private async Task LoadEvidenceAsync(
+        Guid householdId,
+        Guid transactionId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var list = await _listEvidence.ExecuteAsync(
+                new ListTransactionEvidenceQuery(householdId, transactionId),
+                cancellationToken);
+
+            Evidence = new TransactionEvidenceDisplay(
+                list.Items
+                    .Select(item => new LinkedEvidenceDisplay(
+                        item.EvidenceId,
+                        item.Label,
+                        _values.StableCode(item.SourceKind),
+                        _values.BusinessDate(item.EffectiveDate),
+                        item.SupersededByEvidenceId is not null))
+                    .ToArray(),
+                list.HasMore);
+        }
+        catch (EvidencePersistenceException)
+        {
+            // The view renders the unavailable state for a null list.
+        }
     }
 
     private TransactionExplanationDisplay Present(
@@ -332,6 +382,17 @@ public sealed record TransactionExplanationDisplay(
     IReadOnlyList<TransactionCostDisplay> Costs,
     IReadOnlyList<CreatedLotDisplay> CreatedLots,
     IReadOnlyList<LotAllocationDisplay> LotAllocations);
+
+public sealed record TransactionEvidenceDisplay(
+    IReadOnlyList<LinkedEvidenceDisplay> Items,
+    bool HasMore);
+
+public sealed record LinkedEvidenceDisplay(
+    Guid EvidenceId,
+    string Label,
+    DisplayValue SourceKind,
+    DisplayValue EffectiveDate,
+    bool IsSuperseded);
 
 public sealed record TransactionEntryDisplay(
     Guid EntryId,
