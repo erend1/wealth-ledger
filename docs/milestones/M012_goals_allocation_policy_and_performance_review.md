@@ -49,8 +49,8 @@ reason.
   type, table or route. `DATABASE_DESIGN.md`, "Deferred database regions", lists
   "goals and allocation policies". `UX_MVP.md`, "Plan", describes a later
   workflow, and `ReadyShellUiTests` asserts that the shell has no `>Plan<` link.
-- **Reusable Domain types.** `BasisPoints` accepts 0 to 10,000 and has no
-  consumer outside the Domain yet. `Money` holds signed 64-bit minor units.
+- **Reusable Domain types.** `BasisPoints` accepts 0 to 10,000 and nothing uses
+  it yet. `Money` holds signed 64-bit minor units.
   `AssetType` has nine families. The opening-balance and trade workflows support
   five: Cash, Currency, Fund, Equity and PhysicalGold.
 - **Cost.** `RealizedLotCostCalculator` implements ADR-009. It reports known
@@ -928,3 +928,301 @@ the change in unrealized gain.
 - Names, purposes, rationales, notes and amounts stay out of logs, URLs and browser
   storage. Loopback hosting, `Ready` gating, local assets and antiforgery stay.
 
+## API or UI contract
+
+### API
+
+All routes are **new**, live under `/api/households/{householdId}`, and are mapped
+only in the `Ready` branch of `Program.cs`.
+
+| Route | Purpose |
+|---|---|
+| `GET /goals?asOf=` | Goals with a version in effect on a date |
+| `POST /goals` | Record a goal with its first version |
+| `POST /goals/{goalId}/versions` | Revise a goal; names the expected version |
+| `GET /goals/{goalId}/versions` | One goal's history, paged |
+| `GET /policy?asOf=` | The policy version in effect |
+| `POST /policy/versions` | Record a policy version; names the expected version, or none for the first |
+| `GET /policy/versions` | Policy history, paged |
+| `GET /plan-comparison?asOf=` | Allocation, reserve and goal progress on a date |
+| `GET /performance?from=&through=` | Gain, change in value and returns for a period |
+| `GET /reviews/preview?from=&through=` | The derived review with its fingerprint |
+| `POST /reviews` | Complete a review; names the fingerprint and any review it supersedes |
+| `GET /reviews` | Completed reviews, stored facts only, paged |
+| `GET /reviews/{reviewId}` | Stored and current facts, with stale reasons |
+
+- Every `POST` requires the existing `Idempotency-Key` header. Requests use
+  `BoundedQueryReader`, `BoundedJsonBody` and `LedgerEndpoints.TryGetIdempotencyKey`
+  and refuse unknown parameters and members. Pages hold 50 items by default and at
+  most 100, with cursors bound to the household and filter.
+- Amounts travel as minor units with a currency, quantities as raw E8, weights and
+  progress as integer basis points, returns as signed raw E8 fractions, dates as ISO
+  dates, and enums as stable codes. No JSON value is binary floating point.
+- Every nullable figure has its coverage or reason code beside it.
+- An unknown identity and one from another household return the same error. A
+  changed payload under one key, a stale expected version, a changed review and an
+  occupied supersession each have their own stable conflict code.
+- Success and error responses are `no-store`. Each request logs one line with the
+  route template, outcome, code, count and duration.
+
+### UI
+
+All pages are **new**, Turkish-first, and `Ready`-only. They call the Application
+use cases directly, work without JavaScript, and use antiforgery,
+Post/Redirect/Get, page-issued retry keys and `no-store`.
+
+| Page | Purpose |
+|---|---|
+| `/plan` | Reserve, goal progress and allocation on a date |
+| `/plan/goals/new`, `/plan/goals/{goalId}` | Record, read and revise a goal |
+| `/plan/policy` | Read and revise the policy, with its history |
+| `/plan/performance` | Gain, change in value and returns for a period |
+| `/plan/reviews`, `/plan/reviews/new`, `/plan/reviews/{reviewId}` | History, the review in progress, and a completed review |
+
+- Every percentage states its denominator and date. Every return states its period,
+  method and flow timing.
+- Deviation is stated as arithmetic. No page names an asset to buy or sell, a
+  quantity, an amount or an urgency, and links to Record carry no prefilled trade.
+- The review in progress is a `GET` whose query holds only the two dates. The user
+  can leave to record a contribution and come back to figures derived again. No
+  draft is stored.
+- Stale is a text badge with its reasons and a "review again" action, following
+  `/reconcile/runs/{runId}`.
+- Today adds holdings by family, the reserve, the valuation date with the oldest
+  quote, open reconciliation items, goal progress and the next review date. Each
+  region fails on its own. Today shows no return percentage and becomes `no-store`.
+
+## Persistence impact
+
+Three additive migrations after the last M011 migration: goals (#64), policy (#65)
+and reviews (#71). Their numbers depend on how many migrations M011 adds. All tables
+are **new**, and their names are proposals.
+
+| Migration | Tables |
+|---|---|
+| Goals | `Goal`, `GoalVersion`, `GoalCommandReceipt` |
+| Policy | `PolicyVersion`, `PolicyAllocationTarget`, `PolicyReserveAsset`, `PolicyExcludedAccount`, `PolicyCommandReceipt` |
+| Reviews | `MonthlyReview`, `MonthlyReviewFamily`, `MonthlyReviewGoal`, `MonthlyReviewGain`, `ReviewCommandReceipt` |
+
+- Mappings are explicit, codes are stable text in `StableCodeMappings`, and foreign
+  keys are restrictive. Reviewed facts are typed columns and child rows, not a
+  serialized document, so constraints can check them.
+- SQLite guards refuse updates and deletes, version gaps, decreasing effective
+  dates, a version after a final goal status, a second Active goal in one scope,
+  weights outside their range, cross-household references, a second successor of one
+  review, and a review whose next date is not later.
+- The insert of a policy or review receipt requires complete child rows, and no
+  child can be added after it. Policy targets must sum to 10,000 at that point.
+- SQLite cannot see the operating date. "Not in the future" and "later versions take
+  today's date" are Application rules. Readers fail closed on an invalid stored
+  version.
+- The family column accepts every `AssetType` code. Limiting targets to five families
+  is a Domain rule, so a later family needs no table rebuild.
+- No ledger, master, evidence, reconciliation or observation table changes. No column
+  stores a current weight, reserve level or progress.
+- Extend `SqliteDatabaseVerifier` with the new tables for each migration. Its current
+  list has no entry for migrations 009 and 010, so follow the pattern M011 leaves.
+- Existing databases start with no goal, policy or review. The `.wlbackup` package
+  carries the whole database file and does not change.
+
+## Acceptance criteria
+
+1. A goal can be recorded, revised and read on any date. One Active goal per scope
+   holds for every past date, including after a backdated first version. (#64)
+2. A policy can be recorded, revised, ended and read on any date. Absent parts read
+   as not defined, and targets that do not sum to 10,000 are refused. (#65)
+3. Equivalent retries return the original result, including after later versions,
+   after the date changes and after a restart. A changed payload under one key and a
+   stale expected version are refused. Concurrent writers produce one winner. (#64,
+   #65, #71)
+4. Goal, policy and review rows cannot be updated or deleted through SQLite, and
+   every guard refuses direct SQL that breaks it. (#64, #65, #71)
+5. Weights, range status and the single-asset limit match worked example 1, with
+   status decided on exact values. Families outside the policy are visible. (#66)
+6. The reserve excludes unsettled incoming amounts and excluded accounts, ignores
+   reversed trades, and still works when an unrelated quote is missing. (#66)
+7. Goal progress matches worked example 2, never shows 100% early, and never adds
+   overlapping goals together. (#66)
+8. Realized gain agrees with the M008 and M009 receipts to the minor unit. Worked
+   example 3 holds, and Unknown cost never produces a total. (#67)
+9. The change explanation matches worked examples 4 and 5, adds up to the change in
+   the M011 total, stays inside the rounding bound, and satisfies example 7. (#68)
+10. Openings appear on their own line, reversed transactions have no effect, and each
+    recorded cost counts once. (#68)
+11. A missing or stale mark withholds the affected result and names the gap. No
+    partial total is subtracted from another. (#66-#70)
+12. Returns match worked example 6. Every unavailable result has a stable code.
+    Annualized figures appear only for 365 days or more. (#69)
+13. An architecture test shows no binary floating point in the calculation types.
+    (#66-#69)
+14. Every period result, the reserve and goal progress state that withdrawals, income
+    and standalone fees and taxes cannot be recorded yet. No bare zero stands for
+    withdrawals. (#66, #68-#70, #73, #74)
+15. A review combines the other results from one snapshot without a second formula,
+    and separates "never reconciled" from "nothing open". (#70)
+16. A completed review stores exactly the reviewed facts the user confirmed. A result
+    that changed meanwhile is refused and nothing is written. (#71)
+17. A completed review survives a restart unchanged, and is reported stale after a
+    backdated entry, a reversal, an observation revision or a later version on the
+    same day, whenever that changes a reviewed fact. (#71)
+18. Changing stored review figures by a test fixture alters no position, valuation,
+    comparison or later review. (#71)
+19. The API returns the shapes above, isolates households, returns 404 for every M012
+    route outside `Ready`, and keeps amounts, names, notes, keys and identities out of
+    the log. (#72)
+20. A user can record a goal and policy, compare them, and finish the monthly review
+    without JavaScript and by keyboard. Validation errors keep the input. (#73, #74)
+21. No page or response proposes a trade, an amount or an order of urgency. (#72-#74)
+22. Today keeps its backup status and recent activity when an analytical region
+    fails, and shows no return percentage. (#74)
+23. All M012 commands leave ledger, lot, evidence, reconciliation and observation rows
+    unchanged, and the M002-M011 contract tests pass. (#75)
+24. A database at the last M011 migration upgrades, goes back and forward again, and
+    keeps its schema objects, rows and derivations. A verified backup restores to an
+    isolated target, and a fresh process returns the same goals, policies, analytics
+    and reviews. (#75)
+25. The full suite, the format check and the EF pending-model check pass, and the
+    canonical documents match the implementation. (#75)
+
+If gate 22 defers #69, criterion 12 and the return parts of 11, 13, 14 and 16 are
+removed at acceptance.
+
+## Test scenarios
+
+### Domain
+
+- Goal amount, horizon shape, status transitions and text limits. Policy sums of
+  9,999, 10,000 and 10,001; every range boundary; duplicate families; an explicit zero
+  against an unlisted family; a reserve without eligible assets; an empty first
+  version and an empty later version.
+- All worked examples at the exact minor unit; midpoints of both signs; overflow;
+  minor-unit digits of 0, 2 and 8.
+- The rate solver against the closed-form cases, a total loss, the refused
+  several-root case, the range limit, 364 against 365 days, and 400 and 401 flow
+  dates.
+
+### Application
+
+- Version selection before, on and after an effective date; the operating-date
+  boundary; a clock that moved back; a backdated successor goal; a portfolio from
+  another household; and a portfolio closed later.
+- Every coverage case for each result, including genuine zero, an empty household,
+  stale FX with a fresh price and the reverse.
+- An unsettled sale, an unsettled purchase, the reversal of each, a trade without a
+  settlement date, and an eligible asset that is overdrawn.
+- Each row of the classifier table. Withdrawal, Dividend, Income, Fee, Tax and
+  Adjustment tests must build transactions through the Domain, because no command
+  posts them.
+- Flows on the start date, on the end date and one day either side; a reversed
+  contribution; a reversed costed trade; a transfer with a fee; foreign costs and
+  income at the end rate; and the rounding bound over generated histories.
+- Replay before the fingerprint check; a changed result before completion;
+  supersession; each stale reason; and "not comparable".
+
+### Infrastructure
+
+- Exact round trips and every guard through direct SQL. First-version, revision and
+  supersession races from separate connections. Rollback that leaves neither result
+  nor receipt.
+- One read snapshot across all inputs while another connection writes, and the review
+  derived again inside its write transaction.
+- The bulk lot-history read agrees with the existing per-sale reads. Query plans use
+  indexes, as in `ReconciliationQueryPlanTests`.
+- Fresh initialization, upgrade, down and up again, and backup readback for each
+  migration. A schema test finds no stored current analytics.
+- Ending-migration expectations in `SqliteDatabaseVerifierTests`,
+  `SqliteLocalDatabaseMigrationTests` and `OperationsProcessTests`.
+
+### API or UI
+
+- Each route's mapping, limits, conflicts and cursors through
+  `WealthLedgerApiFactory`; `Ready` gating; `no-store`; and log privacy in the pattern
+  of `M010ApiLoggingTests`.
+- Each display state, double submit, missing antiforgery and preserved input. Extend
+  `AccessibilityUiTests` and `StableCodeContractTests`. `ReadyShellUiTests` asserts no
+  `>Plan<` link; the Turkish label keeps that assertion true.
+- `Today_UsesAnHonestEmptyStateWithoutInventingTotals` keeps its assertions.
+- One browser journey: record a goal and policy, start a review, leave to record a
+  contribution, return, complete it with a note, make it stale with a backdated
+  correction, review again, and read everything after a restart. Run it at 390 px and
+  the 200%-equivalent width, and check content overflow inside `main`.
+
+## Verification commands
+
+Run the focused suites named in each issue first. Run the recovery drill only through
+the repository's isolated synthetic workflow and the commands in
+[OPERATIONS.md](../OPERATIONS.md).
+
+```powershell
+dotnet tool restore
+dotnet restore WealthLedger.slnx --verbosity minimal
+dotnet build tests/WealthLedger.UI.BrowserTests/WealthLedger.UI.BrowserTests.csproj --no-restore --verbosity minimal
+pwsh tests/WealthLedger.UI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet test WealthLedger.slnx --no-restore --verbosity minimal
+dotnet format WealthLedger.slnx --verify-no-changes --no-restore --verbosity minimal
+dotnet ef migrations has-pending-model-changes --project src/WealthLedger.Infrastructure/WealthLedger.Infrastructure.csproj --startup-project src/WealthLedger.Infrastructure/WealthLedger.Infrastructure.csproj --context WealthLedgerDbContext --no-build
+```
+
+On verification, record the base and final commit, migration identities, per-project
+test counts and the criterion-to-test mapping in this document.
+
+## Documentation updates
+
+- **At acceptance:** this document's acceptance record, ADR-012 and ADR-013, the ADR
+  index, and the M012 entries in `ROADMAP.md`.
+- **With each slice:** `DATABASE_DESIGN.md` (new regions, and "Deferred database
+  regions"), `ARCHITECTURE.md` (aggregates and read flow), `DOMAIN_LEDGER.md`
+  ("Derived results"), `DATA_CAPTURE.md` ("Goal and policy facts", and which quotes a
+  period needs) and `UX_MVP.md` ("Today", "Plan" and "Monthly review flow").
+- **In #75:** `SECURITY_OPERATIONS.md`, `OPERATIONS.md`, the README usage section, and
+  any gap that earlier PRs listed.
+- **By the steward only:** the status files named in the repository's agent
+  instructions.
+
+## Suggested commit boundaries
+
+One PR per child issue, in this order. #69 can be left out.
+
+1. `docs(m012): propose goals, policy, and performance contract`
+2. `docs(m012): accept goals, policy, and performance contract` (closes #63)
+3. `feat(planning): store versioned household goals` (#64)
+4. `feat(planning): store the versioned reserve and allocation policy` (#65)
+5. `feat(planning): derive allocation, reserve, and goal progress` (#66)
+6. `feat(performance): derive realized and unrealized gain` (#67)
+7. `feat(performance): explain the change in value between two dates` (#68)
+8. `feat(performance): derive money-weighted and time-weighted returns` (#69)
+9. `feat(review): derive the monthly review` (#70)
+10. `feat(review): store completed reviews and detect staleness` (#71)
+11. `feat(api): expose planning, performance, and review contracts` (#72)
+12. `feat(ui): add plan and performance pages` (#73)
+13. `feat(ui): add monthly review pages and extend today` (#74)
+14. `test(m012): verify browser, privacy, and recovery workflows` (#75)
+15. `docs(state): record verified M012 checkpoint`
+
+## Risks and rollback
+
+- **False confidence.** Missing withdrawal, income and fee workflows make values and
+  returns wrong without any error. Gate 21's notice and M010 reconciliation are the
+  only defenses.
+- **Quote discipline.** A period needs fresh quotes near both dates and near each
+  foreign contribution or opening. Time-weighted return needs them near every flow.
+  Quotes up to seven days old are accepted, so results state the oldest quote's age.
+- **Second authority.** Stored review figures could be mistaken for current ones.
+  Labels, separate response objects and criterion 18 guard against that.
+- **Costly reversals.** Changing the allocation dimension (gate 7) or the denominator
+  (gate 9) later would change the meaning of stored targets.
+- **M011 may differ.** Its valuation types, snapshot, limits and migration count are
+  not on `main`. Compare them before acceptance. M012 needs a calculation that is
+  separate from data loading and a snapshot that other reads can join.
+- **Speed.** Today runs a valuation per load, a review detail derives two dates, and a
+  time-weighted return can value 400 dates. None of this is measured. #69 measures the
+  largest case, and the 400-date limit can be lowered.
+- **Size.** M012 has eleven implementation and verification issues. Deferring #69
+  is the cleanest cut.
+- **Migration and recovery.** Each migration is additive. Take a verified backup
+  first, migrate with the host stopped, and recover through the accepted isolated
+  stage and restore path with the matching earlier application. Going down drops
+  goals, policies and reviews, so it is for tests, not for household data.
+- **Privacy.** Goal names, rationales and notes are private free text. They stay out
+  of logs, URLs and backup manifests, and M013 should leave notes out of agent reads by
+  default.
