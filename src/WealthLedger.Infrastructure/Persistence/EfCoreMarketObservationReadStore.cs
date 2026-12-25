@@ -129,43 +129,46 @@ public sealed class EfCoreMarketObservationReadStore : IMarketObservationReadSto
                 .FirstOrDefault());
 
     private static MarketObservationRevision ToRevision(StoredRevision stored)
-    {
-        var row = stored.Row;
+        => new(ToObservation(stored.Row), stored.SuccessorId);
 
+    /// <summary>
+    /// Rebuilds a stored revision, or fails closed when it breaks the Domain
+    /// shape.
+    /// </summary>
+    internal static MarketObservation ToObservation(MarketObservationRow row)
+    {
         try
         {
-            return new MarketObservationRevision(
-                MarketObservation.Restore(
-                    row.Id,
-                    row.HouseholdId,
-                    MarketSeries.Create(
-                        row.SeriesKind,
-                        row.AssetId,
-                        ToCurrency(row.ForeignCurrencyCode)),
-                    row.EffectiveDate,
-                    row.RevisionKind,
-                    row.PredecessorId,
-                    row.Reason,
-                    row.QuoteUnit is { } unit
-                        ? MarketQuote.Create(
-                            unit,
-                            new CurrencyCode(row.QuoteCurrencyCode!),
-                            row.PriceE8,
-                            row.BidE8,
-                            row.AskE8)
-                        : null,
-                    row.SourceCode is null
-                        ? null
-                        : MarketQuoteSource.Create(
-                            row.SourceCode,
-                            row.SourceLabel,
-                            row.SourceReference,
-                            row.SourceObservedAtUtc is { } observedAtUtc
-                                ? ToUtc(observedAtUtc)
-                                : null),
-                    row.CaptureMethod,
-                    ToUtc(row.RecordedAtUtc)),
-                stored.SuccessorId);
+            return MarketObservation.Restore(
+                row.Id,
+                row.HouseholdId,
+                MarketSeries.Create(
+                    row.SeriesKind,
+                    row.AssetId,
+                    ToCurrency(row.ForeignCurrencyCode)),
+                row.EffectiveDate,
+                row.RevisionKind,
+                row.PredecessorId,
+                row.Reason,
+                row.QuoteUnit is { } unit
+                    ? MarketQuote.Create(
+                        unit,
+                        new CurrencyCode(row.QuoteCurrencyCode!),
+                        row.PriceE8,
+                        row.BidE8,
+                        row.AskE8)
+                    : null,
+                row.SourceCode is null
+                    ? null
+                    : MarketQuoteSource.Create(
+                        row.SourceCode,
+                        row.SourceLabel,
+                        row.SourceReference,
+                        row.SourceObservedAtUtc is { } observedAtUtc
+                            ? ToUtc(observedAtUtc)
+                            : null),
+                row.CaptureMethod,
+                ToUtc(row.RecordedAtUtc));
         }
         catch (ArgumentException exception)
         {
