@@ -1314,6 +1314,21 @@
   <data name="Detail_NoReversal" xml:space="preserve">
     <value>Bu işlem için kaydedilmiş bir ters kayıt ilişkisi yok.</value>
   </data>
+  <data name="Detail_EvidenceTitle" xml:space="preserve">
+    <value>Bağlı kanıtlar</value>
+  </data>
+  <data name="Detail_EvidenceNotice" xml:space="preserve">
+    <value>Kanıt bağlantısı inceleme bağlamıdır; işlemin doğru olduğunu kanıtlamaz ve kaydedilmiş gerçekleri değiştirmez.</value>
+  </data>
+  <data name="Detail_NoEvidence" xml:space="preserve">
+    <value>Bu işleme bağlı kanıt yok. Bağlantılar, Mutabakat bölümündeki kanıt sayfasından eklenir.</value>
+  </data>
+  <data name="Detail_EvidenceMore" xml:space="preserve">
+    <value>En yeni tarihli {0} kanıt gösteriliyor; bu işleme bağlı başka kanıtlar da var. Tüm kanıt kayıtları Mutabakat bölümünde listelenir.</value>
+  </data>
+  <data name="Detail_EvidenceUnavailable" xml:space="preserve">
+    <value>Bağlı kanıtlar şu anda okunamıyor. Yukarıdaki işlem açıklaması bundan etkilenmez.</value>
+  </data>
   <data name="State_Known" xml:space="preserve">
     <value>Biliniyor</value>
   </data>

@@ -91,6 +91,7 @@ builder.Services.AddScoped<RecordEvidenceObservationsUseCase>();
 builder.Services.AddScoped<ListEvidenceUseCase>();
 builder.Services.AddScoped<GetEvidenceUseCase>();
 builder.Services.AddScoped<ListEvidenceObservationsUseCase>();
+builder.Services.AddScoped<ListTransactionEvidenceUseCase>();
 builder.Services.AddScoped<GetEvidenceAttachmentContentUseCase>();
 builder.Services.AddScoped<RunReconciliationUseCase>();
 builder.Services.AddScoped<ResolveReconciliationItemUseCase>();

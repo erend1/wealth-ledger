@@ -520,6 +520,51 @@
                 <p>@Text["Detail_NoReversal"]</p>
             }
         </section>
+
+        <section class="flow" aria-labelledby="linked-evidence-heading">
+            <h2 id="linked-evidence-heading">@Text["Detail_EvidenceTitle"]</h2>
+            <p class="help">@Text["Detail_EvidenceNotice"]</p>
+            @if (Model.Evidence is not { } evidence)
+            {
+                <p class="state-text state-text--unavailable" role="status">
+                    @Text["Detail_EvidenceUnavailable"]
+                </p>
+            }
+            else if (evidence.Items.Count == 0)
+            {
+                <p>@Text["Detail_NoEvidence"]</p>
+            }
+            else
+            {
+                <ul class="entry-list">
+                    @foreach (var item in evidence.Items)
+                    {
+                        <li class="entry-card flow">
+                            <h3>
+                                <a asp-page="/Reconcile/Evidence"
+                                   asp-route-evidenceId="@item.EvidenceId">
+                                    @item.Label
+                                </a>
+                            </h3>
+                            <p class="muted">@item.SourceKind.Text · @item.EffectiveDate.Text</p>
+                            @if (item.IsSuperseded)
+                            {
+                                <p><span class="status-badge status-badge--stale">@Text["Evidence_SupersededBadge"]</span></p>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (evidence.HasMore)
+                {
+                    <p role="note">
+                        @string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            Text["Detail_EvidenceMore"],
+                            evidence.Items.Count)
+                    </p>
+                }
+            }
+        </section>
     }
 
     <a class="card-link" asp-page="/Ledger/Index">@Text["Detail_BackToLedger"]</a>

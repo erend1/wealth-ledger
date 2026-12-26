@@ -326,6 +326,67 @@ public sealed class EfCoreEvidenceReadStore : IEvidenceReadStore
                 .ToArray());
     }
 
+    public async Task<IReadOnlyList<TransactionEvidenceItem>> ListByTransactionAsync(
+        Guid householdId,
+        Guid transactionId,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        if (take < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(take));
+        }
+
+        try
+        {
+            // The household is matched on the transaction, not on the record.
+            // A record predicate lets SQLite walk the household's whole
+            // evidence list instead of starting from this transaction's links.
+            var rows = await (
+                    from transaction in _dbContext.LedgerTransactions.AsNoTracking()
+                    join link in _dbContext.EvidenceTransactionLinks.AsNoTracking()
+                        on transaction.Id equals link.LedgerTransactionId
+                    join record in _dbContext.EvidenceRecords.AsNoTracking()
+                        on link.EvidenceId equals record.Id
+                    where transaction.Id == transactionId
+                        && transaction.HouseholdId == householdId
+                    orderby record.EffectiveDate descending,
+                        record.CreatedAtUtc descending,
+                        record.Id descending
+                    select new
+                    {
+                        record.HouseholdId,
+                        Item = new TransactionEvidenceItem(
+                            record.Id,
+                            record.SourceKind,
+                            record.EffectiveDate,
+                            record.Label,
+                            _dbContext.EvidenceRecords
+                                .Where(successor => successor.SupersedesEvidenceId == record.Id)
+                                .Select(successor => (Guid?)successor.Id)
+                                .FirstOrDefault())
+                    })
+                .Take(take)
+                .ToListAsync(cancellationToken);
+
+            // The link guard already forbids this, so it means damaged data.
+            if (rows.Any(row => row.HouseholdId != householdId))
+            {
+                throw new InvalidOperationException(
+                    "A persisted evidence link crosses households.");
+            }
+
+            return rows.Select(row => row.Item).ToArray();
+        }
+        catch (Exception exception)
+            when (exception is not OperationCanceledException)
+        {
+            throw new EvidencePersistenceException(
+                "The evidence linked to a transaction could not be read.",
+                exception);
+        }
+    }
+
     private static DateTimeOffset ToUtc(DateTime value)
         => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

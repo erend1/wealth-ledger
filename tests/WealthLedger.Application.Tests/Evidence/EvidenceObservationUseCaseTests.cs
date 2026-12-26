@@ -503,6 +503,13 @@ public sealed class EvidenceObservationUseCaseTests
                     ? list
                     : null);
 
+        public Task<IReadOnlyList<TransactionEvidenceItem>> ListByTransactionAsync(
+            Guid householdId,
+            Guid transactionId,
+            int take,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<bool> HouseholdExistsAsync(Guid householdId, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

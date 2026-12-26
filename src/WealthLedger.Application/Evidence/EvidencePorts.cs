@@ -121,6 +121,22 @@ public interface IEvidenceReadStore
         Guid householdId,
         Guid evidenceId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns up to <paramref name="take"/> of the household's evidence
+    /// records linked to the transaction, newest effective date first. An
+    /// unknown transaction, or another household's, has none.
+    /// </summary>
+    /// <remarks>
+    /// Any storage or mapping failure surfaces as an
+    /// <see cref="EvidencePersistenceException"/>, so a caller can keep
+    /// showing the ledger without this context.
+    /// </remarks>
+    Task<IReadOnlyList<TransactionEvidenceItem>> ListByTransactionAsync(
+        Guid householdId,
+        Guid transactionId,
+        int take,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record EvidenceAccountReference(
