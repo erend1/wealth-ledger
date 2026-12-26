@@ -20,7 +20,8 @@ records the accepted boundary.
 
 **Implementation has not started.** It may begin only after M011 is Verified and a
 start record sets this milestone to In Progress. #96 begins with the packaging
-trial. If that trial fails, Gates 1, 2, and 6 return to the owner.
+trial. If that trial fails, #96 stops and Gate 1 returns to the owner. Choosing
+Inno Setup then also reopens Gates 2 and 6.
 
 GitHub parent issue #91 tracks the milestone, #92 tracks this contract, and #93 to
 #98 are the implementation slices. Where this contract differs from a child issue,
