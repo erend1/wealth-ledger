@@ -4,7 +4,7 @@ Status: Proposed
 
 Owner: Human and agent
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-27
 
 ## Proposal record
 
@@ -16,13 +16,16 @@ Acceptance needs both of these:
 
 - the owner's answer to each of the 38 gates below, recorded here with a date
   and any amendment; and
-- issue #51 merged, because M012 builds on the real M011 valuation contract.
-  This document must be compared with that source again before acceptance.
+- issue #51 merged, because M012 builds on the real M011 valuation contract. #105
+  merged it, and this document was compared with that source at `db05c47` on
+  2026-12-27. Compare it again if the valuation code changes before acceptance.
 
 Implementation starts later than acceptance may. On 2026-12-25 the owner decided
 that M014, the installable Windows app (parent issue #91), is delivered after M011
-and before M012. M012 can therefore start only after M014 is Verified. M014 has no
-contract yet, so compare this document with its verified result before the start.
+and before M012. M012 can therefore start only after M014 is Verified. The
+[M014 contract](M014_installable_app_setup_and_updates.md) was accepted on 2026-12-26
+and is not implemented, so compare this document with its verified result before the
+start.
 
 Two proposed ADRs belong to this contract:
 [ADR-012](../decisions/ADR-012-versioned-household-intent.md) and
@@ -32,8 +35,8 @@ The sections after the gates describe the recommended answers. If the owner
 answers a gate differently, those sections, the ADRs and the affected child
 issues change before acceptance.
 
-Names marked **new** are proposals for things that do not exist. Names marked
-**planned by M011** are in the accepted M011 contract but not on `main` yet.
+Names marked **new** are proposals for things that do not exist. The M011 valuation
+names used here are on `main`. M011's JSON routes (#52) and pages (#61) are not.
 
 ## User outcome
 
@@ -47,9 +50,10 @@ reason.
 
 ## Current evidence
 
-- **Baseline.** Planned against `origin/main` at `0fa76a3`. M010 is the verified
-  checkpoint at `875b5cc`. M011 is In Progress: issues #50 and #51
-  are being implemented and neither is on `main`. See [PROJECT_STATE](../PROJECT_STATE.md).
+- **Baseline.** Planned against `origin/main` at `0fa76a3` and compared again at
+  `db05c47`. M010 is the verified checkpoint at `875b5cc`. M011 is In Progress: the
+  observations (#50) and the dated valuation (#51) are on `main`, and #52, #61 and #53
+  are open. See [PROJECT_STATE](../PROJECT_STATE.md).
 - **No planning code exists.** Source has no goal, policy, performance or review
   type, table or route. `DATABASE_DESIGN.md`, "Deferred database regions", lists
   "goals and allocation policies". `UX_MVP.md`, "Plan", describes a later
@@ -61,10 +65,37 @@ reason.
 - **Cost.** `RealizedLotCostCalculator` implements ADR-009. It reports known
   amounts per currency and a completeness state. `IFundRealizedCostReadStore`
   and `IPhysicalGoldRealizedCostReadStore` load the lots of one sale or a given
-  list of lots. No read loads every lot of a household with its disposals.
+  list of lots. `IInventoryReadStore.ListLotFactsAsync` loads every lot of a household
+  with its cost and allocations, but does not say which sales were reversed, so no read
+  gives the calculator its effective disposals for all lots.
 - **Holdings.** `ListPositionInventoryUseCase` and `ListLotInventoryUseCase`
   derive signed quantities through an inclusive execution date. A past slice can
   be negative, because a disposal may be dated before the acquisition it used.
+- **Dated valuation.** `DeriveDatedValuationUseCase` values the household or one
+  portfolio on one date, which cannot be after the operating date.
+  - `DatedValuation.Completeness` is `Complete`, `Partial` or `Unavailable`. Only
+    `Complete` has `TotalMinorUnits`, and only `Partial` has `KnownSubtotalMinorUnits`.
+    An empty scope is `Complete` at zero.
+  - A `ValuationLine` nets one asset over all accounts in the scope. It has a nullable
+    amount in household currency, the selected `Price` and `Fx` with their `AgeDays`,
+    issue codes such as `PRICE_STALE` and `FX_MISSING`, and the warning
+    `NEGATIVE_QUANTITY`. An asset that nets to zero has no line, except gold whose fine
+    weight is not zero.
+  - Quotes are `Fresh` through seven calendar days. Two codes version the rules:
+    `SIGNED_REFERENCE_MARK_V1` and `CALENDAR_DAYS_7_V1`.
+  - An unknown scope, a future date, more than 500 lines, contradictory stored input and
+    overflow throw a `ValuationException` for the whole scope, without lines or sums.
+    Gold that its lots do not explain exactly is contradictory input.
+- **What M012 must add to it.** Loading and arithmetic are separate, but
+  `ValuationHoldingDerivation`, `ValuationRequirement` and `ValuationCalculator` are
+  internal to Application, and the freshness check is inside the calculator. Nothing
+  returns a mark for one lot, account or flow, or in a currency other than the
+  household's. `ValuationObservation` has the observation identity but not its record
+  time, which `MarketObservation.RecordedAtUtc` holds.
+- **Cash and Currency.** M011 decides by the asset's currency, not its family, whether a
+  rate is needed. Only the opening-balance evaluator requires a Cash asset to use the
+  household currency and a Currency asset to use another. Asset creation and
+  contributions do not, so a Cash asset in a foreign currency is possible.
 - **Transactions the product can post.** Contribution, OpeningBalance, Buy and
   Sell for funds and physical gold, Transfer for physical gold, and Reversal.
   The Domain also defines Withdrawal, Dividend, Income, Fee, Tax and Adjustment,
@@ -82,8 +113,11 @@ reason.
   `ReconciliationRun` is an immutable dated comparison that is derived again on
   detail read and reported as stale. `FundSalePlanFingerprint` identifies what
   the user reviewed.
-- **Consistent reads.** Write paths open transactions. No read store does, so a
-  read snapshot across several queries does not exist yet. M011 plans one.
+- **Consistent reads.** `IReadSnapshot` runs several reads in one deferred SQLite read
+  transaction. A nested call joins the open snapshot, or the open write transaction of
+  the same scope, so M012 can combine dates and other reads. In DELETE journal mode,
+  which a restored database uses, another connection's commit waits until the snapshot
+  ends and fails after its timeout.
 
 ## Why now
 
@@ -724,12 +758,17 @@ for one page load and could show an old total as current.
 - A value equal to a bound is within the range. Weights need no policy; status and
   deviation do.
 - An incomplete valuation, a negative line, or a total of zero or less gives no
-  weights.
+  weights. Incomplete means `Partial` or `Unavailable`. A negative line is one with the
+  M011 warning `NEGATIVE_QUANTITY`.
 - The reserve values each eligible asset once, on its signed available quantity, with
   the M011 mark. The unsettled amount is the value before the deduction minus the
   available value, so the figures add up. The reserve needs only its own assets, so
   a missing gold quote does not block it. A missing or stale quote for an eligible
   asset that is held withholds the whole reserve.
+- The available quantity can differ from the quantity of the M011 line, so the reserve
+  does not reuse the line amount. An asset that nets to zero over the household has no
+  line, but can still have an available quantity. Its quote is then selected with the
+  same M011 rules.
 - Progress is calculated only for goals whose version in effect is Active. An
   incomplete valuation of the goal's scope, or a value of zero or less, gives no
   percentage. A negative line alone does not withhold it. The result also shows how much
@@ -743,11 +782,14 @@ for one page load and could show an old total as current.
 - **Unrealized gain** at a date is the mark of the remaining quantity minus the
   remaining cost. The remaining cost is the original cost minus the realized cost
   of effective sales executed on or before that date.
-- The mark uses the price M011 selected, in the asset's own currency. A missing
-  exchange rate does not block a gain that never leaves its currency.
+- The mark uses the price M011 selected, in the currency of that price. This is the
+  asset's own currency, or the household currency for gold. It is rounded once to that
+  currency's minor units. A missing exchange rate does not block a gain that never
+  leaves its currency.
 - A lot whose purchase was reversed contributes neither cost nor quantity.
 - Cost and mark in different currencies, a negative lot quantity on the date, or a
-  held quantity that no lot explains gives a reason code and no gain.
+  held quantity that no lot explains gives a reason code and no gain. For gold, M011
+  already refuses the whole valuation in the last case.
 - Foreign cash has no acquisition cost, so it has no gain here. Its movement
   appears as FX in the change explanation.
 
@@ -824,7 +866,7 @@ Names are proposals. Each is stable text, with its own test.
 
 | Code | Meaning |
 |---|---|
-| `VALUATION_INCOMPLETE` | A start, end or scope valuation is not Complete |
+| `VALUATION_INCOMPLETE` | A start, end or scope valuation is not `Complete`; the M011 issue codes name the gaps |
 | `FLOW_MARK_UNAVAILABLE` | A flow or opening has no eligible fresh mark |
 | `UNSUPPORTED_EFFECT` | The period holds an effect M012 cannot classify |
 | `TOTAL_NOT_POSITIVE` | Weights, or a goal progress figure, have no positive base |
@@ -851,7 +893,8 @@ Names are proposals. Each is stable text, with its own test.
 - **Reviewed facts.** This one list is what a completed review stores, what the
   confirmation fingerprint covers, and what staleness compares:
   - both dates, the method versions, and the governing goal and policy version
-    identities;
+    identities. The method versions include both M011 codes, for the mark and for
+    freshness;
   - start and end totals with their coverage;
   - contributions, withdrawals and openings;
   - investment result, income, costs, FX, price movement and rounding;
@@ -878,10 +921,12 @@ Names are proposals. Each is stable text, with its own test.
 ### Failure and restart
 
 - Every read is free of side effects. Equal inputs and method give equal results
-  after a restart.
+  after a restart, apart from the derivation time.
 - A concurrent write is either seen by the whole read or by none of it.
 - M011's limit of 500 valuation lines applies. Above it, results are unavailable
-  and no partial figure is returned.
+  and no partial figure is returned. M011 reports this, contradictory stored input and
+  overflow as an error for the whole scope, not as an issue on one line. Unlike a missing
+  quote, such an error leaves every result of that scope without its marks.
 
 ## Worked examples
 
@@ -1047,8 +1092,9 @@ Post/Redirect/Get, page-issued retry keys and `no-store`.
 ## Persistence impact
 
 Three additive migrations after the last one on `main` when M012 starts: goals (#64),
-policy (#65) and reviews (#71). Their numbers depend on what M011 and M014 add. All
-tables are **new**, and their names are proposals.
+policy (#65) and reviews (#71). The last one on `main` is
+`011_MarketObservationPersistence`, and M014 adds none, so they become 012 to 014 unless
+the rest of M011 adds one. All tables are **new**, and their names are proposals.
 
 | Migration | Tables |
 |---|---|
@@ -1075,8 +1121,13 @@ tables are **new**, and their names are proposals.
   is a Domain rule, so a later family needs no table rebuild.
 - No ledger, master, evidence, reconciliation or observation table changes. No column
   stores a current weight, reserve level or progress.
-- Extend `SqliteDatabaseVerifier` with the new tables for each migration. Its current
-  list has no entry for migrations 009 and 010, so follow the pattern M011 leaves.
+- Extend `SqliteDatabaseVerifier` with the new tables for each migration. Follow the
+  entry for migration 011: it names both new tables and adds one stored observation to
+  the representative fingerprint. Migrations 009 and 010 have no entry.
+- `ValuationCompleteness` has no stable text code in `StableCodeMappings`. A stored
+  review needs one.
+- M014 plans a test that refuses a migration with a command outside a transaction, so
+  none of the three may need an EF Core table rebuild.
 - Existing databases start with no goal, policy or review. The `.wlbackup` package
   carries the whole database file and does not change.
 
@@ -1165,7 +1216,8 @@ removed at acceptance.
   stale FX with a fresh price and the reverse.
 - An unsettled sale, an unsettled purchase, the reversal of each, a trade without a
   settlement date, an unsettled amount in an excluded account, an overdrawn eligible
-  account beside a positive one, and the negative reserve in example 1.
+  account beside a positive one, an eligible asset that nets to zero over the household,
+  and the negative reserve in example 1.
 - Goal progress with the value below, equal to and above the minimum reserve, and with
   a negative line.
 - All foreign cash withdrawn in the period, with the end rate present, missing and
@@ -1276,23 +1328,30 @@ One PR per child issue, in this order. #69 can be left out.
   Labels, separate response objects and criterion 18 guard against that.
 - **Costly reversals.** Changing the allocation dimension (gate 7) or the denominator
   (gate 9) later would change the meaning of stored targets.
-- **M011 may differ.** Its valuation types, snapshot, limits and migration count are
-  not on `main`. Compare them before acceptance. M012 needs a calculation that is
-  separate from data loading and a snapshot that other reads can join. The #51
-  branch provided both when it was read on 2026-12-25, but it was unmerged and can
-  still change.
-- **M014 comes first.** It plans an upgrade of the database from inside the app (#95).
-  If that ships, installed households reach the three M012 migrations through it, so
-  #75 must also verify that path. M014 can also change navigation and startup.
-- **Speed.** Today runs a valuation per load, a review detail derives two dates, and a
-  time-weighted return can value 400 dates. None of this is measured. #69 measures the
-  largest case, and the 400-date limit can be lowered.
+- **M011 is not finished.** The valuation and the snapshot M012 needs are on `main`, but
+  #52, #61 and #53 are open and can still change shared code. A later M011 method or
+  freshness code makes earlier reviews not comparable.
+- **M014 comes first.** Its accepted contract upgrades the database from inside the app
+  (#95), so installed households reach the three M012 migrations through it. It also asks
+  the first later milestone that adds a migration to repeat its clean-machine update test
+  with that real change. That is M012, so #75 must verify that path. M014 changes startup
+  modes. It plans no change to the JSON routes, and in `Ready` only additions to the
+  data-safety page.
+- **Speed and blocking.** Today runs a valuation per load, a review detail derives two
+  dates, and a time-weighted return can value 400 dates. For each date, M011 derives the
+  holdings from history and runs one query per quote series. None of this is measured.
+  Keep a snapshot short and calculate after it ends, because on a restored database a
+  long one can make another request's save fail. Completing a review derives it inside
+  the write transaction, which blocks every other writer. #69 measures the largest case,
+  also in DELETE journal mode, and the 400-date limit can be lowered.
 - **Size.** M012 has eleven implementation and verification issues. Deferring #69
   is the cleanest cut.
 - **Migration and recovery.** Each migration is additive. Take a verified backup
   first, migrate with the host stopped, and recover through the accepted isolated
-  stage and restore path with the matching earlier application. Going down drops
-  goals, policies and reviews, so it is for tests, not for household data.
+  stage and restore path with the matching earlier application. For an installed app,
+  follow "Return to an older version" in the M014 contract: the newer console restores
+  the backup before the older version is installed. Going down drops goals, policies and
+  reviews, so it is for tests, not for household data.
 - **Privacy.** Goal names, rationales and notes are private free text. They stay out
   of logs, URLs and backup manifests, and M013 should leave notes out of agent reads by
   default.
