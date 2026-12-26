@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using WealthLedger.Application.Common;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Application.Evidence;
 using WealthLedger.Application.FundTrades;
@@ -14,6 +15,7 @@ using WealthLedger.Application.Positions;
 using WealthLedger.Application.PhysicalGold;
 using WealthLedger.Application.Reconciliation;
 using WealthLedger.Application.Setup;
+using WealthLedger.Application.Valuation;
 using WealthLedger.Infrastructure.LocalData;
 using WealthLedger.Infrastructure.Persistence;
 
@@ -149,6 +151,8 @@ public static class DependencyInjection
             ILedgerSearchReadStore,
             EfCoreLedgerSearchReadStore>();
         services.AddScoped<IInventoryReadStore, EfCoreInventoryReadStore>();
+        services.AddScoped<IReadSnapshot, EfCoreReadSnapshot>();
+        services.AddScoped<IValuationReadStore, EfCoreValuationReadStore>();
         services.AddScoped<IEvidenceStore, EfCoreEvidenceStore>();
         services.AddScoped<IEvidenceReadStore, EfCoreEvidenceReadStore>();
         services.AddScoped<IReconciliationStore, EfCoreReconciliationStore>();

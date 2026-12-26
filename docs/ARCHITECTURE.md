@@ -2,7 +2,7 @@
 
 Status: Canonical architecture
 
-Last distilled: 2026-09-16
+Last distilled: 2026-12-25
 
 ## Dependency direction
 
@@ -257,6 +257,43 @@ request. They create no UI cache, session authority, browser storage, or
 materialized balance. Transaction explanation composes M003 facts with current
 M005 display labels in bounded queries; those labels are visibly current context,
 not source-time history.
+
+The M011 dated valuation reads several stores for one result, so it adds a
+snapshot and separates loading from arithmetic:
+
+    household or portfolio, and one date
+        ↓
+    Application: refuse a future date, open one read snapshot
+        ↓
+    scope currency → M010 as-of positions and gold lots → selected observations
+        ↓
+    close the snapshot
+        ↓
+    exact calculation without a store or a clock
+        ↓
+    signed lines, issue codes, completeness, and nullable sums
+
+- `IReadSnapshot` is an Application port. Infrastructure holds one deferred
+  SQLite read transaction on the scope's `DbContext`, so every store of that
+  scope sees the same committed state. It takes no write lock, but in DELETE
+  journal mode, which a restored database uses, another connection's commit
+  waits until the snapshot ends. A nested call joins the open snapshot, so a
+  later slice can value several dates, or add other reads, inside one.
+- Holdings come from the M010 inventory derivation, never from a second query
+  over ledger entries. Gold fine weight is summed over the lots held in the
+  selected scope, and those lots must explain every gold position exactly.
+- The observation store owns the selection of the latest eligible revision. The
+  calculation refuses an observation of another household, a later date, or a
+  series no line needs, and a second one for the same series.
+- The calculation keeps each line as one exact fraction of unbounded integers
+  and rounds it once, midpoint-to-even, to household minor units. The total is
+  the sum of the rounded lines. `MethodCode` and `FreshnessPolicyCode` version
+  the two rule sets.
+- A missing or stale observation is an ordinary result with an issue code. An
+  unknown scope, a future date, more than 500 lines, contradictory stored
+  input, and overflow are errors without any sum.
+
+Nothing derived is stored.
 
 A later materialized read model is allowed only when:
 

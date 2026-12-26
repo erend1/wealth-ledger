@@ -22,15 +22,15 @@ namespace WealthLedger.Infrastructure.Tests.Persistence;
 /// </summary>
 public sealed class InventoryLifecycleTests
 {
-    private static readonly Guid SourceVaultId =
+    internal static readonly Guid SourceVaultId =
         Guid.Parse("50000000-0000-0000-0000-0000000000a1");
     private static readonly Guid DestinationVaultId =
         Guid.Parse("50000000-0000-0000-0000-0000000000a2");
-    private static readonly Guid EquityAssetId =
+    internal static readonly Guid EquityAssetId =
         Guid.Parse("60000000-0000-0000-0000-0000000000a1");
-    private static readonly Guid UsdAssetId =
+    internal static readonly Guid UsdAssetId =
         Guid.Parse("60000000-0000-0000-0000-0000000000a2");
-    private static readonly Guid SidePortfolioId =
+    internal static readonly Guid SidePortfolioId =
         Guid.Parse("40000000-0000-0000-0000-0000000000b1");
     private static readonly Guid SideAccountId =
         Guid.Parse("50000000-0000-0000-0000-0000000000b1");
@@ -40,14 +40,14 @@ public sealed class InventoryLifecycleTests
         Guid.Parse("50000000-0000-0000-0000-0000000000c1");
     private static readonly Guid UnknownId =
         Guid.Parse("99999999-0000-0000-0000-0000000000ff");
-    private static readonly DateTimeOffset Now =
+    internal static readonly DateTimeOffset Now =
         new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
-    private static readonly DateOnly OpeningDate = new(2026, 9, 1);
+    internal static readonly DateOnly OpeningDate = new(2026, 9, 1);
     private static readonly DateOnly FundPurchaseDate = new(2026, 9, 5);
     private static readonly DateOnly FundSaleDate = new(2026, 9, 10);
     private static readonly DateOnly GoldPurchaseDate = new(2026, 9, 12);
-    private static readonly DateOnly GoldSaleDate = new(2026, 9, 15);
-    private static readonly DateOnly GoldTransferDate = new(2026, 9, 18);
+    internal static readonly DateOnly GoldSaleDate = new(2026, 9, 15);
+    internal static readonly DateOnly GoldTransferDate = new(2026, 9, 18);
     private const long Unit = 100_000_000L;
 
     [Fact]
@@ -809,7 +809,7 @@ public sealed class InventoryLifecycleTests
     private static LotInventoryItem Single(LotInventory inventory, Guid lotId)
         => Assert.Single(inventory.Items, item => item.AssetLotId == lotId);
 
-    private static async Task<LifecycleHistory> SeedLifecycleAsync(
+    internal static async Task<LifecycleHistory> SeedLifecycleAsync(
         SqliteTestDatabase database)
     {
         await SeedMasterDataAsync(database);
@@ -947,7 +947,7 @@ public sealed class InventoryLifecycleTests
             goldSaleDateBeforeReversal);
     }
 
-    private static async Task<Guid> SeedSideScopeAsync(SqliteTestDatabase database)
+    internal static async Task<Guid> SeedSideScopeAsync(SqliteTestDatabase database)
     {
         await using (var context = database.CreateContext())
         {
@@ -1054,7 +1054,7 @@ public sealed class InventoryLifecycleTests
                     ]))).AssetLotIds);
     }
 
-    private static RecordOpeningBalanceCommand Opening(
+    internal static RecordOpeningBalanceCommand Opening(
         Guid accountId,
         Guid assetId,
         decimal quantity,
@@ -1080,7 +1080,7 @@ public sealed class InventoryLifecycleTests
             new EfCoreLedgerTransactionReadStore(context),
             new FixedTimeProvider(Now));
 
-    private static async Task<RecordOpeningBalanceResult> RecordOpeningAsync(
+    internal static async Task<RecordOpeningBalanceResult> RecordOpeningAsync(
         SqliteTestDatabase database,
         string idempotencyKey,
         RecordOpeningBalanceCommand command)
@@ -1457,7 +1457,7 @@ public sealed class InventoryLifecycleTests
                 item.AssetIsActive);
     }
 
-    private sealed record LifecycleHistory(
+    internal sealed record LifecycleHistory(
         Guid FundOpeningTransactionId,
         Guid FundOpeningLotId,
         Guid FundPurchaseTransactionId,
