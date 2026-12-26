@@ -315,7 +315,7 @@ namespace WealthLedger.Domain.Evidence
         /// controls, which can make displayed text read differently from what
         /// was stored.
         /// </summary>
-        private static bool IsSafeText(string value)
+        internal static bool IsSafeText(string value)
         {
             for (var index = 0; index < value.Length; index++)
             {

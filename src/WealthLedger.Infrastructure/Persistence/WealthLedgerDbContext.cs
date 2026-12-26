@@ -76,6 +76,13 @@ public sealed class WealthLedgerDbContext : DbContext
     internal DbSet<ReconciliationItemResolutionRow> ReconciliationItemResolutions
         => Set<ReconciliationItemResolutionRow>();
 
+    internal DbSet<MarketObservationRow> MarketObservations
+        => Set<MarketObservationRow>();
+
+    internal DbSet<MarketObservationCommandReceiptRow>
+        MarketObservationCommandReceipts
+        => Set<MarketObservationCommandReceiptRow>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder.AddInterceptors(SqliteConnectionPragmaInterceptor.Instance);
@@ -113,5 +120,8 @@ public sealed class WealthLedgerDbContext : DbContext
         modelBuilder.ApplyConfiguration(new ReconciliationItemConfiguration());
         modelBuilder.ApplyConfiguration(
             new ReconciliationItemResolutionConfiguration());
+        modelBuilder.ApplyConfiguration(new MarketObservationConfiguration());
+        modelBuilder.ApplyConfiguration(
+            new MarketObservationCommandReceiptConfiguration());
     }
 }
