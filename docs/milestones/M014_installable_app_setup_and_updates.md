@@ -1,19 +1,32 @@
 # M014: Installable Windows App with Guided Setup and Updates
 
-Status: Proposed
+Status: Accepted
 
 Owner: Human and agent
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-26
+
+Accepted: 2026-12-26
 
 Architecture record: [ADR-015](../decisions/ADR-015-installed-app-settings-upgrade-and-update-boundary.md),
-Proposed
+Accepted
 
-This contract authorizes no implementation. GitHub parent issue #91 tracks the
-milestone, #92 tracks this contract, and #93 to #98 are the implementation
-slices. Where this contract differs from a child issue, this contract wins.
-"New" marks every type, file, route, or workflow that does not exist yet. The
-names of new items may change in implementation; their behavior may not.
+## Acceptance record and implementation gate
+
+On 2026-12-26 the human owner accepted all thirteen open gates as recommended and
+without amendment. Gate 10, the delivery order, was decided on 2026-12-25.
+[ADR-015](../decisions/ADR-015-installed-app-settings-upgrade-and-update-boundary.md)
+records the accepted boundary.
+
+**Implementation has not started.** It may begin only after M011 is Verified and a
+start record sets this milestone to In Progress. #96 begins with the packaging
+trial. If that trial fails, Gates 1, 2, and 6 return to the owner.
+
+GitHub parent issue #91 tracks the milestone, #92 tracks this contract, and #93 to
+#98 are the implementation slices. Where this contract differs from a child issue,
+this contract wins. "New" marks every type, file, route, or workflow that does not
+exist yet. The names of new items may change in implementation; their behavior may
+not.
 
 ## User outcome
 
@@ -154,26 +167,25 @@ work changes ADR-007 and ADR-008, so it needs an accepted record first.
 
 ## Decisions and decision gates
 
-Gate 10 is decided. **Every other gate is open**, and each recommendation needs
-explicit acceptance before the status changes to Accepted. Gates 11 to 14 were
-missing from issue #92.
+The owner decided Gate 10 on 2026-12-25 and accepted every other gate on 2026-12-26,
+each exactly as its recommendation says. Gates 11 to 14 were missing from issue #92.
 
 | Gate | Question | State |
 |---|---|---|
-| 1 | Installer | Open |
-| 2 | Folder separation | Open |
-| 3 | App window and launcher | Open |
-| 4 | Local settings | Open |
-| 5 | Database upgrade | Open |
-| 6 | Update check and consent | Open |
-| 7 | Code signing | Open, owner choice |
-| 8 | Releases | Open |
-| 9 | Platforms | Open |
+| 1 | Installer | Accepted |
+| 2 | Folder separation | Accepted |
+| 3 | App window and launcher | Accepted |
+| 4 | Local settings | Accepted |
+| 5 | Database upgrade | Accepted |
+| 6 | Update check and consent | Accepted |
+| 7 | Code signing | Accepted: option A first, then an application for option C |
+| 8 | Releases | Accepted |
+| 9 | Platforms | Accepted |
 | 10 | Delivery order | **Decided 2026-12-25** |
-| 11 | Local access while the app runs | Open, owner choice |
-| 12 | Backups and backup-folder changes after setup | Open |
-| 13 | Recovery and moving to another computer | Open, owner choice |
-| 14 | .NET runtime and its security updates | Open |
+| 11 | Local access while the app runs | Accepted: no access key in M014 |
+| 12 | Backups and backup-folder changes after setup | Accepted |
+| 13 | Recovery and moving to another computer | Accepted: console only in M014 |
+| 14 | .NET runtime and its security updates | Accepted |
 
 ### Gate 1: installer
 

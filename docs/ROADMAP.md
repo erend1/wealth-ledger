@@ -50,10 +50,13 @@ Statuses used here:
 | M009 | Verified | [Complete physical-gold lifecycle](milestones/M009_complete_physical_gold_lifecycle.md), including exact gross weight, fineness, pieces, making-charge treatment, selected-lot sale, custody transfer, and correction | All twenty decisions and ADR-010 accepted 2026-09-14; migration 008, 930-test suite, browser, and recovery evidence verified 2026-09-16 |
 | M010 | Verified | [Searchable inventory, evidence, and reconciliation](milestones/M010_searchable_inventory_evidence_reconciliation.md) with broad ledger search, derived current/as-of positions and lot custody, retained evidence, and deterministic dated reconciliation | All twenty-two decisions accepted 2026-10-02; migrations 009 and 010, 1379-test suite, browser, and recovery evidence verified 2026-10-31 |
 | M011 | In Progress | [Market/reference observations and dated valuation](milestones/M011_market_reference_observations_and_dated_valuation.md) with freshness and source provenance | Nine gates accepted 2026-11-30 in M011 and ADR-011. Implementation started 2026-12-24 under #49 |
+| M014 | Accepted | [Installable Windows app with guided setup and updates](milestones/M014_installable_app_setup_and_updates.md) from one setup file, with confirmed ledger upgrades | Delivered after M011 and before M012 by owner decision on 2026-12-25. Fourteen gates accepted by 2026-12-26 with ADR-015; start waits for M011 Verified |
 | M012 | Proposed | [Goals, allocation policy, performance, and monthly review](milestones/M012_goals_allocation_policy_and_performance_review.md): versioned intent, deterministic comparison, gain and return, and completed reviews | Thirty-eight open gates proposed 2026-12-25 with ADR-012 and ADR-013. Acceptance waits for the M011 valuation contract (#51); start waits for M014 Verified |
 | M013 | Planned | Decision journal and governed read models for agent-assisted analysis | Stable deterministic analytical contracts |
 
-Milestone identifiers express delivery order, not database migration numbers.
+Milestone identifiers express delivery order, not database migration numbers,
+with one exception: on 2026-12-25 the owner placed M014 after M011 and before
+M012. The order of the rows above is the delivery order.
 One milestone may produce no migration, and a migration name must describe its
 own schema change.
 
@@ -141,6 +144,11 @@ valuation](milestones/M011_market_reference_observations_and_dated_valuation.md)
 was accepted on 2026-11-30 after the human owners approved all nine gates
 without amendment. M011 went In Progress on 2026-12-24 under GitHub parent
 issue #49.
+
+[M014 installable Windows app with guided setup and
+updates](milestones/M014_installable_app_setup_and_updates.md) was accepted on
+2026-12-26 with ADR-015, as recommended and without amendment, under GitHub parent
+issue #91. Implementation has not started and waits until M011 is Verified.
 
 [M012 goals, allocation policy, performance, and monthly
 review](milestones/M012_goals_allocation_policy_and_performance_review.md) was
@@ -240,6 +248,7 @@ milestone becomes Accepted:
 | Remote or home-server access, authentication, authorization, and transport security | after M006 | New milestone and ADR; ADR-008 keeps normal operation loopback-only |
 | Market/reference observation schema, dated valuation, and provider boundary | M011 | Resolved by the nine accepted M011 gates and [ADR-011](decisions/ADR-011-provider-neutral-market-reference-observations.md) on 2026-11-30. M011 is In Progress |
 | Partial lot-cost apportionment, Unknown completeness, currency grouping, and correction behavior | M008/M009/M012 | Resolved by ADR-009, accepted 2026-09-12; ADR-010 extends the accepted cumulative method to physical gold, while broader analytics remain deferred to M012 |
+| Installer and folder separation, launcher, local settings, in-app ledger upgrade, update consent, code signing, and release publishing | M014 | Resolved by the fourteen M014 gates and [ADR-015](decisions/ADR-015-installed-app-settings-upgrade-and-update-boundary.md), accepted 2026-12-26. Implementation has not started |
 | Goal, reserve, and allocation policy semantics; gain, attribution, and return method; completed-review storage; and the missing withdrawal, income, fee, and tax workflows | M012 | Open. Thirty-eight recommendations in the [proposed M012 contract](milestones/M012_goals_allocation_policy_and_performance_review.md), with proposed [ADR-012](decisions/ADR-012-versioned-household-intent.md) and [ADR-013](decisions/ADR-013-gain-attribution-and-return.md) |
 | Agent read-contract and human approval boundary | M013 | ADR |
 

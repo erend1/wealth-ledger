@@ -1,7 +1,7 @@
 # ADR-015: Deliver WealthLedger as an installed app with local settings, confirmed upgrades, and consented updates
 
-- Status: Proposed
-- Proposal date: 2026-12-25
+- Status: Accepted
+- Decision date: 2026-12-26
 - Related milestone: [M014 Installable Windows App with Guided Setup and Updates](../milestones/M014_installable_app_setup_and_updates.md)
 
 ## Context
@@ -21,8 +21,7 @@ nothing in WealthLedger does.
 
 ## Decision
 
-This record is Proposed. It has no effect until the owner accepts the open gates
-of M014.
+The owner accepted this record together with the M014 gates on 2026-12-26.
 
 **Folders.** The program is installed in its own folder,
 `%LOCALAPPDATA%\WealthLedgerApp`. The database, settings, logs, and backups are
