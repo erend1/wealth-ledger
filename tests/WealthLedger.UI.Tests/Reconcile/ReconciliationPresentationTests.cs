@@ -165,6 +165,44 @@ public sealed class ReconciliationPresentationTests
             refused);
     }
 
+    [Fact]
+    public void ObservationFormMapper_RefusesOverPreciseValuesAndIgnoresTrailingZeros()
+    {
+        var form = new ObservationForm
+        {
+            PortfolioId = PortfolioId.ToString("D"),
+            AccountId = AccountId.ToString("D"),
+            AssetId = CashId.ToString("D"),
+            ObservedQuantity = "0.99999999999999999999999999999",
+            Tolerance = "0.00000000000000000000000000001"
+        };
+
+        Assert.False(ObservationFormMapper.TryMap(
+            form,
+            Choices(),
+            out _,
+            out _,
+            out var refused));
+        Assert.Equal(
+            [
+                new ObservationFormError("ObservedQuantity", "Observation_Validation_Quantity"),
+                new ObservationFormError("Tolerance", "Observation_Validation_Tolerance")
+            ],
+            refused);
+
+        form.ObservedQuantity = "-1.0000000000";
+        form.Tolerance = "0,5000000000";
+
+        Assert.True(ObservationFormMapper.TryMap(
+            form,
+            Choices(),
+            out var input,
+            out _,
+            out _));
+        Assert.Equal(-100_000_000, input!.ObservedQuantityRawE8);
+        Assert.Equal(50_000_000, input.ToleranceRawE8);
+    }
+
     private static ReconciliationPresenter CreatePresenter()
     {
         var culture = PresentationCulture.CreateDefault();
