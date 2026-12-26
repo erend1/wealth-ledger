@@ -89,6 +89,74 @@ public sealed class PhysicalGoldFormMapperTests
         Assert.Contains(result.Errors, x => x.ResourceKey == expectedResource);
     }
 
+    [Theory]
+    [InlineData("0.99999999999999999999999999999")]
+    [InlineData("999.00000000000000000000000000001")]
+    public void Purchase_RefusesOverPreciseValuesOnTheirOwnField(string value)
+    {
+        var form = TradeForm();
+        form.GrossWeight = value;
+        form.FinenessChoice = "CUSTOM";
+        form.CustomFinenessPermille = value;
+        form.PieceCount = "1";
+        form.UnitPrice = value;
+        form.CashConsideration = value;
+        form.Costs =
+        [
+            new PhysicalGoldCostForm
+            {
+                TypeCode = "MAKING_CHARGE",
+                TreatmentCode = "INCLUDED_IN_CONSIDERATION",
+                Amount = value
+            }
+        ];
+
+        var result = PhysicalGoldFormMapper.MapPurchase(
+            form,
+            HouseholdId,
+            Choices());
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            [
+                ("CashConsideration", "Gold_Validation_Amount"),
+                ("Costs[0].Amount", "Gold_Validation_Amount"),
+                ("FinenessChoice", "Gold_Validation_Fineness"),
+                ("GrossWeight", "Gold_Validation_Quantity"),
+                ("UnitPrice", "Gold_Validation_Price")
+            ],
+            result.Errors
+                .Select(error => (error.FieldName, error.ResourceKey))
+                .OrderBy(error => error.FieldName, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void SelectedLot_RefusesAnOverPreciseGrossWeight()
+    {
+        var form = TradeForm();
+        form.CashConsideration = "1000";
+        form.SelectedLots =
+        [
+            new PhysicalGoldSelectedLotForm
+            {
+                AssetLotId = FirstLotId.ToString("D"),
+                GrossWeight = "0.99999999999999999999999999999",
+                PieceCount = "1"
+            }
+        ];
+
+        var result = PhysicalGoldFormMapper.MapSale(
+            form,
+            HouseholdId,
+            Choices(),
+            Custody());
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error =>
+            error.FieldName == "SelectedLots[0].GrossWeight"
+            && error.ResourceKey == "Gold_Validation_Quantity");
+    }
+
     [Fact]
     public void Sale_SumsOnlyExplicitSelectedGrossAndPieces()
     {

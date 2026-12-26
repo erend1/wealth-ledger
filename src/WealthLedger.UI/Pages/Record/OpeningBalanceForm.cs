@@ -4,6 +4,7 @@ using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Lots;
 using WealthLedger.Domain.ValueObjects;
+using WealthLedger.UI.Presentation;
 
 namespace WealthLedger.UI.Pages.Record;
 
@@ -399,9 +400,12 @@ public static class OpeningBalanceFormMapper
                 fineness = new Fineness(ppm);
             }
         }
-        else if (!TryParseDecimal(
+        else if (!ExactDecimalInput.TryParseScaled(
                      input.PreciseFinenessPerMille,
-                     out var perMille))
+                     ExactDecimalInput.PerMilleFractionDigits,
+                     allowSign: true,
+                     out var precisePpm)
+                 || precisePpm is <= 0 or > Fineness.MaximumPpm)
         {
             errors.Add(new(
                 $"{prefix}.{nameof(input.PreciseFinenessPerMille)}",
@@ -409,17 +413,7 @@ public static class OpeningBalanceFormMapper
         }
         else
         {
-            try
-            {
-                fineness = Fineness.FromPerMille(perMille);
-            }
-            catch (Exception exception)
-                when (exception is ArgumentException or OverflowException)
-            {
-                errors.Add(new(
-                    $"{prefix}.{nameof(input.PreciseFinenessPerMille)}",
-                    "Opening_Validation_PreciseFineness"));
-            }
+            fineness = new Fineness((int)precisePpm);
         }
 
         if (!int.TryParse(
@@ -554,22 +548,14 @@ public static class OpeningBalanceFormMapper
         string fieldName,
         ICollection<OpeningBalanceFormError> errors)
     {
-        if (!TryParseDecimal(value, out var parsed) || parsed <= 0)
+        if (!ExactDecimalInput.TryParseRawE8(value, out var rawE8)
+            || rawE8 <= 0)
         {
             errors.Add(new(fieldName, "Opening_Validation_Quantity"));
             return null;
         }
 
-        try
-        {
-            return Quantity.FromDecimal(parsed);
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            errors.Add(new(fieldName, "Opening_Validation_Quantity"));
-            return null;
-        }
+        return Quantity.FromRaw(rawE8);
     }
 
     private static bool TryParseNonNegativeMoney(
@@ -579,30 +565,20 @@ public static class OpeningBalanceFormMapper
     {
         money = null;
 
-        if (!TryParseDecimal(value, out var parsed) || parsed < 0)
+        if (!ExactDecimalInput.TryParseScaled(
+                value,
+                currency.MinorUnitDigits,
+                allowSign: true,
+                out var minorUnits)
+            || minorUnits < 0)
         {
             return false;
         }
 
-        try
-        {
-            var scaled = checked(parsed * PowerOfTen(currency.MinorUnitDigits));
-
-            if (decimal.Truncate(scaled) != scaled)
-            {
-                return false;
-            }
-
-            money = Money.FromMinorUnits(
-                checked((long)scaled),
-                new CurrencyCode(currency.Code));
-            return true;
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or OverflowException)
-        {
-            return false;
-        }
+        money = Money.FromMinorUnits(
+            minorUnits,
+            new CurrencyCode(currency.Code));
+        return true;
     }
 
     private static DateOnly? ParseRequiredDate(
@@ -695,28 +671,6 @@ public static class OpeningBalanceFormMapper
         }
 
         return normalized;
-    }
-
-    private static bool TryParseDecimal(string? value, out decimal parsed)
-    {
-        parsed = 0;
-        var normalized = value?.Trim();
-
-        if (string.IsNullOrWhiteSpace(normalized)
-            || normalized.Contains('e', StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains(' ')
-            || normalized.Contains('.') && normalized.Contains(','))
-        {
-            return false;
-        }
-
-        normalized = normalized.Replace(',', '.');
-
-        return decimal.TryParse(
-            normalized,
-            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture,
-            out parsed);
     }
 
     private static long PowerOfTen(int exponent)

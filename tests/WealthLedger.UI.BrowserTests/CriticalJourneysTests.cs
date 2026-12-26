@@ -1352,6 +1352,7 @@ public sealed class CriticalJourneysTests
             "1 işlem bağlandı",
             await page.Locator("main").InnerTextAsync(),
             StringComparison.Ordinal);
+        await FollowTransactionToEvidenceAndBackAsync(page, options, evidencePath);
 
         await RecordObservationAsync(
             page,
@@ -1563,6 +1564,46 @@ public sealed class CriticalJourneysTests
             "1 gözlem kaydedildi",
             await page.Locator("main").InnerTextAsync(),
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Opens the linked transaction from the evidence page, follows it to its
+    /// evidence and back, and ends on the evidence page.
+    /// </summary>
+    private static async Task FollowTransactionToEvidenceAndBackAsync(
+        IPage page,
+        JourneyOptions options,
+        string evidencePath)
+    {
+        const string transactionLink =
+            "section[aria-labelledby=\"evidence-links-heading\"] a[href^=\"/ledger/\"]";
+        var evidenceLink =
+            $"section[aria-labelledby=\"linked-evidence-heading\"] a[href=\"{evidencePath}\"]";
+
+        await page.Locator(transactionLink).ClickAsync();
+        await page.Locator("#linked-evidence-heading").WaitForAsync();
+        var transactionPath = new Uri(page.Url).AbsolutePath;
+        Assert.Matches("^/ledger/[0-9a-f-]{36}$", transactionPath);
+        await AssertPageFrameAsync(page);
+        await AssertResponsiveReflowAsync(page, options);
+        Assert.Contains(
+            "işlemin doğru olduğunu kanıtlamaz",
+            await SectionTextAsync(page, "linked-evidence-heading"),
+            StringComparison.Ordinal);
+        Assert.Equal(
+            EvidenceLabel,
+            (await page.Locator(evidenceLink).InnerTextAsync()).Trim());
+
+        await page.Locator(evidenceLink).ClickAsync();
+        await page.Locator("#evidence-links-heading").WaitForAsync();
+        Assert.Equal(evidencePath, new Uri(page.Url).AbsolutePath);
+
+        await page.Locator(transactionLink).ClickAsync();
+        await page.Locator("#linked-evidence-heading").WaitForAsync();
+        Assert.Equal(transactionPath, new Uri(page.Url).AbsolutePath);
+
+        await page.Locator(evidenceLink).ClickAsync();
+        await page.Locator("#evidence-links-heading").WaitForAsync();
     }
 
     /// <summary>
