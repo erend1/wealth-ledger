@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace WealthLedger.UI.BrowserTests;
@@ -5,6 +6,8 @@ namespace WealthLedger.UI.BrowserTests;
 [Collection(ChromiumCollection.Name)]
 public sealed class PageLoadExtensionsTests
 {
+    private const string StartUrl = "http://127.0.0.1/synthetic-start";
+
     private const string PageUrl = "http://127.0.0.1/synthetic-page";
 
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(60);
@@ -18,6 +21,7 @@ public sealed class PageLoadExtensionsTests
             javaScriptEnabled,
             async (page, releaseStylesheet) =>
             {
+                await GoToHeldPageAsync(page);
                 var wait = page.WaitForLoadedDocumentAsync(LoadTimeout);
 
                 Assert.NotSame(
@@ -36,12 +40,42 @@ public sealed class PageLoadExtensionsTests
                 await page.WaitForLoadedDocumentAsync(LoadTimeout);
             });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task WaitForLoadedUrl_WaitsForTheNavigationAndItsPendingStylesheet(
+        bool javaScriptEnabled)
+        => RunWithHeldStylesheetAsync(
+            javaScriptEnabled,
+            async (page, releaseStylesheet) =>
+            {
+                var target = new Regex("/synthetic-page$");
+                await page.GotoAsync(StartUrl);
+                var wait = page.WaitForLoadedUrlAsync(target, LoadTimeout);
+                await page.Locator("a").ClickAsync();
+                await page.Locator("h1").WaitForAsync();
+
+                Assert.NotSame(
+                    wait,
+                    await Task.WhenAny(
+                        wait,
+                        Task.Delay(TimeSpan.FromMilliseconds(500))));
+
+                releaseStylesheet();
+                await wait;
+                Assert.Equal(PageUrl, page.Url);
+
+                // The navigation and its load event are in the past now.
+                await page.WaitForLoadedUrlAsync(target, LoadTimeout);
+            });
+
     [Fact]
     public Task WaitForLoadedDocument_ReportsTheReadyStateWhenAResourceNeverLoads()
         => RunWithHeldStylesheetAsync(
             javaScriptEnabled: false,
             async (page, _) =>
             {
+                await GoToHeldPageAsync(page);
                 var exception = await Assert.ThrowsAsync<TimeoutException>(
                     () => page.WaitForLoadedDocumentAsync(
                         TimeSpan.FromSeconds(1)));
@@ -49,6 +83,11 @@ public sealed class PageLoadExtensionsTests
                 Assert.Contains("last ready state", exception.Message);
                 Assert.DoesNotContain("'complete'", exception.Message);
             });
+
+    private static Task GoToHeldPageAsync(IPage page)
+        => page.GotoAsync(
+            PageUrl,
+            new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
 
     private static async Task RunWithHeldStylesheetAsync(
         bool javaScriptEnabled,
@@ -87,17 +126,16 @@ public sealed class PageLoadExtensionsTests
                     {
                         ContentType = "text/html",
                         Body = "<!doctype html><title>Synthetic</title>"
-                               + "<h1>Synthetic</h1>"
-                               + "<link rel=\"stylesheet\" href=\"/held.css\">"
+                               + (route.Request.Url == StartUrl
+                                   ? "<a href=\"/synthetic-page\">Next</a>"
+                                   : "<h1>Synthetic</h1><link "
+                                     + "rel=\"stylesheet\" href=\"/held.css\">")
                     });
             });
         var page = await context.NewPageAsync();
 
         try
         {
-            await page.GotoAsync(
-                PageUrl,
-                new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
             await exercise(page, () => stylesheet.TrySetResult());
         }
         finally

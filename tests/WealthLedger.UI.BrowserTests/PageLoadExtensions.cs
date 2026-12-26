@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace WealthLedger.UI.BrowserTests;
@@ -57,5 +58,32 @@ internal static class PageLoadExtensions
                 $"The document did not finish loading within {timeout}. "
                 + $"Its last ready state was '{readyState ?? "unknown"}'.");
         }
+    }
+
+    /// <summary>
+    /// Waits until the page has moved to a matching URL and that document has
+    /// loaded. Each of the two waits may take up to the timeout.
+    /// </summary>
+    /// <remarks>
+    /// WaitForURLAsync loses navigations and load events in the same way as
+    /// WaitForLoadStateAsync
+    /// (https://github.com/microsoft/playwright-dotnet/issues/3364). The URL
+    /// assertion reads the current URL again on every retry instead.
+    /// </remarks>
+    internal static async Task WaitForLoadedUrlAsync(
+        this IPage page,
+        Regex url,
+        TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(url);
+
+        await Assertions.Expect(page).ToHaveURLAsync(
+            url,
+            new PageAssertionsToHaveURLOptions
+            {
+                Timeout = (float)timeout.TotalMilliseconds
+            });
+        await page.WaitForLoadedDocumentAsync(timeout);
     }
 }
