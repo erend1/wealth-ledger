@@ -230,8 +230,8 @@ M009 physical-gold piece guard still refuses throughout.
 ## M011 market observation storage boundary
 
 M011 adds manual market observations as Application use cases with SQLite
-storage. No HTTP route or page exposes them yet, and nothing contacts a market
-data provider.
+storage. Ready-only loopback JSON routes (see "M011 HTTP boundary" below) expose
+them; no page does yet, and nothing contacts a market data provider.
 
 - Observations and their retry receipts live in the same SQLite file as the
   ledger, so the `.wlbackup` package carries them. A real-SQLite test proves
@@ -248,6 +248,30 @@ data provider.
   from `ToString()`.
 - Observation commands write no ledger, evidence or reconciliation row. A
   real-SQLite test compares every other table before and after each command.
+
+### M011 HTTP boundary
+
+Only a `Ready` process maps the market observation and dated valuation routes.
+
+- Every response of these routes is `Cache-Control: no-store`, errors included.
+  The header is applied as the response starts, so a problem written by the
+  exception handler keeps it.
+- Both writes require an `Idempotency-Key` header and a JSON content type, and
+  read their body through the same 64 KiB bound as the M010 commands. As there,
+  a cross-site page can set neither without a CORS preflight, which the host
+  never grants.
+- Query strings and bodies are strictly shaped, and a source instant without an
+  offset is refused. URLs carry only identities, codes, dates and cursors;
+  source text and reasons travel in the body.
+- Another household's observation or portfolio gets the same answer as an
+  unknown one.
+- Stored data that cannot be read or trusted returns a stable operational code
+  and no sum or line. The problem never names the table, code or SQL behind it.
+- Each request writes the same kind of log line as M010, under its own `M011`
+  name. A stored-data failure logs as `FAILED` at Warning. A real-host test
+  drives every route template through a success and a refusal, and proves the
+  log holds no identities, retry keys, cursors, quotes, sources, reasons,
+  quantities, amounts, paths, SQL or stack traces.
 
 ## Remaining operational boundaries
 
