@@ -188,6 +188,8 @@ switch (startupSelection.Mode)
         app.MapInventoryEndpoints();
         app.MapEvidenceEndpoints();
         app.MapReconciliationEndpoints();
+        app.MapMarketObservationEndpoints();
+        app.MapValuationEndpoints();
         break;
 
     case LocalStartupMode.WorkspaceUninitialized:

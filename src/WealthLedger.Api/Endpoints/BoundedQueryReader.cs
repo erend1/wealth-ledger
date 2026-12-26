@@ -3,7 +3,7 @@ using System.Globalization;
 namespace WealthLedger.Api.Endpoints;
 
 /// <summary>
-/// The stable codes one M010 route area answers malformed input with.
+/// The stable codes one bounded route area answers malformed input with.
 /// </summary>
 internal sealed record BoundedRequestProblems(
     string Title,
@@ -12,13 +12,13 @@ internal sealed record BoundedRequestProblems(
     string CursorInvalidCode);
 
 /// <summary>
-/// Strict query-string reading for the M010 routes.
+/// Strict query-string reading for the bounded routes.
 /// </summary>
 /// <remarks>
-/// Every parameter is optional and single-valued unless read as a list, and
-/// an unsupported parameter is refused rather than ignored, so a mistyped
-/// filter can never silently widen a result. Malformed input fails before
-/// any query runs, and messages name the rule only, never the value.
+/// Every parameter is single-valued unless read as a list, and an
+/// unsupported parameter is refused rather than ignored, so a mistyped filter
+/// can never silently widen a result. Malformed input fails before any query
+/// runs, and messages name the rule only, never the value.
 /// </remarks>
 internal sealed class BoundedQueryReader
 {
@@ -100,6 +100,24 @@ internal sealed class BoundedQueryReader
         return true;
     }
 
+    internal bool TryRequiredDate(string name, out DateOnly value)
+    {
+        value = default;
+
+        if (!TryOptionalDate(name, out var parsed))
+        {
+            return false;
+        }
+
+        if (parsed is not { } date)
+        {
+            return FailMissing();
+        }
+
+        value = date;
+        return true;
+    }
+
     internal bool TryOptionalBoolean(string name, out bool value)
     {
         value = false;
@@ -155,6 +173,28 @@ internal sealed class BoundedQueryReader
         }
 
         value = parsed;
+        return true;
+    }
+
+    internal bool TryRequiredCode<T>(
+        string name,
+        IReadOnlyDictionary<string, T> codes,
+        out T value)
+        where T : struct
+    {
+        value = default;
+
+        if (!TryOptionalCode(name, codes, out var parsed))
+        {
+            return false;
+        }
+
+        if (parsed is not { } code)
+        {
+            return FailMissing();
+        }
+
+        value = code;
         return true;
     }
 
@@ -271,6 +311,11 @@ internal sealed class BoundedQueryReader
         value = values[0];
         return true;
     }
+
+    private bool FailMissing()
+        => Fail(
+            _problems.RequestInvalidCode,
+            "A required query parameter is missing.");
 
     private bool Fail(string code, string detail)
     {
