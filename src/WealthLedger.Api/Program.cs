@@ -8,12 +8,14 @@ using WealthLedger.Application.Inventory;
 using WealthLedger.Application.LedgerSearch;
 using WealthLedger.Domain.Lots;
 using WealthLedger.Application.LocalData;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Application.Positions;
 using WealthLedger.Application.PhysicalGold;
 using WealthLedger.Application.Reconciliation;
 using WealthLedger.Application.Setup;
+using WealthLedger.Application.Valuation;
 using WealthLedger.Infrastructure;
 using WealthLedger.Infrastructure.LocalData;
 using WealthLedger.UI;
@@ -97,6 +99,14 @@ builder.Services.AddScoped<RunReconciliationUseCase>();
 builder.Services.AddScoped<ResolveReconciliationItemUseCase>();
 builder.Services.AddScoped<ListReconciliationRunsUseCase>();
 builder.Services.AddScoped<GetReconciliationRunUseCase>();
+
+// M011 market observations and dated valuation.
+builder.Services.AddScoped<RecordMarketObservationUseCase>();
+builder.Services.AddScoped<ReplaceMarketObservationUseCase>();
+builder.Services.AddScoped<WithdrawMarketObservationUseCase>();
+builder.Services.AddScoped<GetMarketObservationUseCase>();
+builder.Services.AddScoped<ListMarketObservationHistoryUseCase>();
+builder.Services.AddScoped<DeriveDatedValuationUseCase>();
 
 var app = builder.Build();
 
