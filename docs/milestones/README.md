@@ -43,8 +43,9 @@ Use:
 MNNN_short_descriptive_name.md
 ```
 
-Milestone numbers describe delivery sequence and are independent from EF Core
-migration numbers.
+Milestone numbers describe delivery sequence, except where the ROADMAP records an
+owner decision to change the order. They are independent from EF Core migration
+numbers.
 
 ## Required milestone structure
 
