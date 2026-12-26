@@ -81,8 +81,16 @@ reason.
     issue codes such as `PRICE_STALE` and `FX_MISSING`, and the warning
     `NEGATIVE_QUANTITY`. An asset that nets to zero has no line, except gold whose fine
     weight is not zero.
+  - Each amount is rounded once, half to even, and the total adds the rounded amounts.
+    Gold is its fine weight at the household's bid. It never needs an exchange rate, even
+    when the gold asset uses another currency.
   - Quotes are `Fresh` through seven calendar days. Two codes version the rules:
     `SIGNED_REFERENCE_MARK_V1` and `CALENDAR_DAYS_7_V1`.
+  - Only the current revision of a quote counts. When the quote of a date is withdrawn,
+    M011 uses an earlier date, subject to freshness. A withdrawal can therefore change a
+    past result although the quote selected now was recorded long ago. The list
+    recommended in gate 26 names selected quotes only, so it would miss this. That is an
+    open question for the owner.
   - An unknown scope, a future date, more than 500 lines, contradictory stored input and
     overflow throw a `ValuationException` for the whole scope, without lines or sums.
     Gold that its lots do not explain exactly is contradictory input.
@@ -91,11 +99,16 @@ reason.
   internal to Application, and the freshness check is inside the calculator. Nothing
   returns a mark for one lot, account or flow, or in a currency other than the
   household's. `ValuationObservation` has the observation identity but not its record
-  time, which `MarketObservation.RecordedAtUtc` holds.
+  time, which `MarketObservation.RecordedAtUtc` holds. The port
+  `IValuationReadStore.ListLatestEligibleAsync` can already select a quote for any series
+  and date. Holdings are read from the store again for each date, while #69 asks to load
+  facts once per request.
 - **Cash and Currency.** M011 decides by the asset's currency, not its family, whether a
-  rate is needed. Only the opening-balance evaluator requires a Cash asset to use the
-  household currency and a Currency asset to use another. Asset creation and
-  contributions do not, so a Cash asset in a foreign currency is possible.
+  rate is needed. Only opening balances, in their evaluator and their SQLite guard,
+  require a Cash asset to use the household currency and a Currency asset to use another.
+  Asset creation and contributions do not. A Cash asset in a foreign currency is
+  therefore possible, and so is a Currency asset in the household currency. How gate 7
+  counts them is an open question for the owner.
 - **Transactions the product can post.** Contribution, OpeningBalance, Buy and
   Sell for funds and physical gold, Transfer for physical gold, and Reversal.
   The Domain also defines Withdrawal, Dividend, Income, Fee, Tax and Adjustment,
@@ -926,7 +939,9 @@ Names are proposals. Each is stable text, with its own test.
 - M011's limit of 500 valuation lines applies. Above it, results are unavailable
   and no partial figure is returned. M011 reports this, contradictory stored input and
   overflow as an error for the whole scope, not as an issue on one line. Unlike a missing
-  quote, such an error leaves every result of that scope without its marks.
+  quote, such an error leaves every result of that scope without its marks. The reason
+  codes above do not name this case yet, and gate 32 does not say whether a review above
+  the limit can be completed. Both need an answer at acceptance.
 
 ## Worked examples
 
@@ -1126,8 +1141,10 @@ the rest of M011 adds one. All tables are **new**, and their names are proposals
   the representative fingerprint. Migrations 009 and 010 have no entry.
 - `ValuationCompleteness` has no stable text code in `StableCodeMappings`. A stored
   review needs one.
-- M014 plans a test that refuses a migration with a command outside a transaction, so
-  none of the three may need an EF Core table rebuild.
+- M014 plans a test that refuses a migration with a command outside a transaction, such
+  as an EF Core table rebuild. The three migrations only add tables and guards, so none
+  needs one. If that changes, M014 requires this contract to decide first how an
+  interrupted rebuild is recovered.
 - Existing databases start with no goal, policy or review. The `.wlbackup` package
   carries the whole database file and does not change.
 
@@ -1214,6 +1231,11 @@ removed at acceptance.
   another household; and a portfolio closed later.
 - Every coverage case for each result, including genuine zero, an empty household,
   stale FX with a fresh price and the reverse.
+- Each M011 error for a whole scope: more than 500 lines, contradictory stored input and
+  overflow. Results that need its marks are unavailable, and no partial figure appears.
+- A withdrawn quote with a fresh earlier one, with a stale earlier one, and with none.
+- A Cash asset in a foreign currency and a Currency asset in the household currency, as
+  the owner decides under gate 7.
 - An unsettled sale, an unsettled purchase, the reversal of each, a trade without a
   settlement date, an unsettled amount in an excluded account, an overdrawn eligible
   account beside a positive one, an eligible asset that nets to zero over the household,
@@ -1344,7 +1366,7 @@ One PR per child issue, in this order. #69 can be left out.
   long one can make another request's save fail. Completing a review derives it inside
   the write transaction, which blocks every other writer. #69 measures the largest case,
   also in DELETE journal mode, and the 400-date limit can be lowered.
-- **Size.** M012 has eleven implementation and verification issues. Deferring #69
+- **Size.** M012 has twelve implementation and verification issues. Deferring #69
   is the cleanest cut.
 - **Migration and recovery.** Each migration is additive. Take a verified backup
   first, migrate with the host stopped, and recover through the accepted isolated
