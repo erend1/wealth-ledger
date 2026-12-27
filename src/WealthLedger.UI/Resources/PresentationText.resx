@@ -2343,4 +2343,196 @@
   <data name="Run_IdLabel" xml:space="preserve"><value>Karşılaştırma kimliği</value></data>
   <data name="Run_Validation_ExplanationRequired" xml:space="preserve"><value>Belgelenmiş istisna için açıklama zorunludur.</value></data>
   <data name="Run_Validation_CorrectionRequired" xml:space="preserve"><value>Bağlamak için bir düzeltici işlem seçin.</value></data>
+  <data name="Assets_ObservationsLink" xml:space="preserve"><value>Piyasa gözlemleri</value></data>
+  <data name="Assets_ValuationLink" xml:space="preserve"><value>Tarihli değerleme</value></data>
+  <data name="MarketObservations_Title" xml:space="preserve"><value>Piyasa gözlemleri</value></data>
+  <data name="MarketObservations_Introduction" xml:space="preserve"><value>Fiyat ve kurlar elle, kaynağıyla birlikte kaydedilir. Kayıtlar değiştirilmez; düzeltme yeni bir kayıttır.</value></data>
+  <data name="MarketObservations_SeriesLabel" xml:space="preserve"><value>Seri</value></data>
+  <data name="MarketObservations_SeriesHelp" xml:space="preserve"><value>Fon ve hisse için varlığı, kur için para birimini, altın için fiziki altını seçin.</value></data>
+  <data name="MarketObservations_NoSeriesHelp" xml:space="preserve"><value>Fon, hisse veya yabancı para birimi tanımlı değil; yalnızca fiziki altın seçilebilir.</value></data>
+  <data name="MarketObservations_ShowHistory" xml:space="preserve"><value>Geçmişi göster</value></data>
+  <data name="MarketObservations_GroupFunds" xml:space="preserve"><value>Fonlar (birim pay değeri)</value></data>
+  <data name="MarketObservations_GroupEquities" xml:space="preserve"><value>Hisseler (kapanış fiyatı)</value></data>
+  <data name="MarketObservations_GroupFx" xml:space="preserve"><value>Döviz kurları</value></data>
+  <data name="MarketObservations_GroupGold" xml:space="preserve"><value>Altın</value></data>
+  <data name="MarketObservations_GoldOption" xml:space="preserve"><value>Fiziki altın (alış/satış)</value></data>
+  <data name="MarketObservations_QuoteBasis" xml:space="preserve"><value>1 {0} = ? {1}</value></data>
+  <data name="MarketObservations_HistoryHeading" xml:space="preserve"><value>Kayıt geçmişi</value></data>
+  <data name="MarketObservations_RecordLink" xml:space="preserve"><value>Yeni gözlem kaydet</value></data>
+  <data name="MarketObservations_EmptyTitle" xml:space="preserve"><value>Bu seride kayıt yok</value></data>
+  <data name="MarketObservations_EmptyExplanation" xml:space="preserve"><value>Henüz gözlem kaydedilmedi. Eksik bir fiyat sıfır sayılmaz.</value></data>
+  <data name="MarketObservations_NextPage" xml:space="preserve"><value>Daha eski kayıtlar</value></data>
+  <data name="MarketObservations_BackLink" xml:space="preserve"><value>Piyasa gözlemlerine dön</value></data>
+  <data name="MarketObservations_NavigationErrorTitle" xml:space="preserve"><value>Bu sayfa açılamadı</value></data>
+  <data name="MarketObservations_NavigationErrorExplanation" xml:space="preserve"><value>Sayfalama bağlantısı geçersiz veya bu seriyle ilişkili değil. İçeriği açıklanmadan reddedildi.</value></data>
+  <data name="MarketObservations_UnavailableTitle" xml:space="preserve"><value>Gözlemler şu anda okunamıyor</value></data>
+  <data name="MarketObservations_UnavailableExplanation" xml:space="preserve"><value>Yerel veri güvenle okunamadı. Hiçbir özel tanı ayrıntısı gösterilmedi.</value></data>
+  <data name="MarketObservations_NotFoundTitle" xml:space="preserve"><value>Kayıt bulunamadı</value></data>
+  <data name="NewMarketObservation_Title" xml:space="preserve"><value>Piyasa gözlemi kaydet</value></data>
+  <data name="NewMarketObservation_Introduction" xml:space="preserve"><value>Tek adımda kaydedilir. Kaydetmeden önce seriyi, tarihi ve değeri kaynağıyla karşılaştırın.</value></data>
+  <data name="NewMarketObservation_ChooseSeries" xml:space="preserve"><value>Devam et</value></data>
+  <data name="NewMarketObservation_ChangeSeries" xml:space="preserve"><value>Başka bir seri seç</value></data>
+  <data name="NewMarketObservation_FormHeading" xml:space="preserve"><value>Gözlem bilgileri</value></data>
+  <data name="NewMarketObservation_Submit" xml:space="preserve"><value>Gözlemi kaydet</value></data>
+  <data name="MarketObservation_EffectiveDateLabel" xml:space="preserve"><value>Geçerlilik tarihi</value></data>
+  <data name="MarketObservation_EffectiveDateHelp" xml:space="preserve"><value>Fiyatın ait olduğu tarih; bugünden sonra olamaz. Her seride bir tarihe tek geçerli kayıt düşer.</value></data>
+  <data name="MarketObservation_PriceLabel" xml:space="preserve"><value>Fiyat ({0})</value></data>
+  <data name="MarketObservation_RateLabel" xml:space="preserve"><value>Kur ({0})</value></data>
+  <data name="MarketObservation_BidLabel" xml:space="preserve"><value>Alış ({0})</value></data>
+  <data name="MarketObservation_AskLabel" xml:space="preserve"><value>Satış ({0})</value></data>
+  <data name="MarketObservation_PriceHelp" xml:space="preserve"><value>En çok 8 ondalık basamak; virgül veya nokta kullanın, binlik ayırıcı yazmayın. Değer yuvarlanmaz.</value></data>
+  <data name="MarketObservation_BidHelp" xml:space="preserve"><value>Alış, sizden altını satın alacak tarafın fiyatıdır; değerlemede bu kullanılır.</value></data>
+  <data name="MarketObservation_AskHelp" xml:space="preserve"><value>Satış yalnızca bilgi için saklanır.</value></data>
+  <data name="MarketObservation_SourceCodeLabel" xml:space="preserve"><value>Kaynak kodu</value></data>
+  <data name="MarketObservation_SourceCodeHelp" xml:space="preserve"><value>Büyük harf A–Z (Türkçe karakter olmadan), rakam, tire ve alt çizgi; en çok 64. Kişisel bilgi yazmayın.</value></data>
+  <data name="MarketObservation_SourceLabelLabel" xml:space="preserve"><value>Kaynak adı</value></data>
+  <data name="MarketObservation_SourceLabelHelp" xml:space="preserve"><value>En çok 120 karakter.</value></data>
+  <data name="MarketObservation_SourceReferenceLabel" xml:space="preserve"><value>Kaynak referansı (isteğe bağlı)</value></data>
+  <data name="MarketObservation_SourceReferenceHelp" xml:space="preserve"><value>En çok 128 karakter. Hesap numarası veya erişim bilgisi yazmayın.</value></data>
+  <data name="MarketObservation_SourceInstantLabel" xml:space="preserve"><value>Kaynaktaki yayın zamanı (isteğe bağlı)</value></data>
+  <data name="MarketObservation_SourceInstantHelp" xml:space="preserve"><value>Türkiye saatiyle (Europe/Istanbul). Kaynak yalnızca tarih veriyorsa boş bırakın.</value></data>
+  <data name="MarketObservation_ReasonLabel" xml:space="preserve"><value>Gerekçe</value></data>
+  <data name="MarketObservation_ReasonHelp" xml:space="preserve"><value>Zorunlu, tek satır, en çok 256 karakter.</value></data>
+  <data name="MarketObservation_Title" xml:space="preserve"><value>Piyasa gözlemi</value></data>
+  <data name="MarketObservation_FactsHeading" xml:space="preserve"><value>Kaydedilen değer</value></data>
+  <data name="MarketObservation_SourceHeading" xml:space="preserve"><value>Kaynak bilgisi</value></data>
+  <data name="MarketObservation_ManualNotice" xml:space="preserve"><value>Elle girildi; kaynağa göre doğrulanmış sayılmaz.</value></data>
+  <data name="MarketObservation_NotRecorded" xml:space="preserve"><value>Kaydedilmedi</value></data>
+  <data name="MarketObservation_RecordedAtLabel" xml:space="preserve"><value>Kayıt zamanı</value></data>
+  <data name="MarketObservation_StateCurrent" xml:space="preserve"><value>Geçerli</value></data>
+  <data name="MarketObservation_StateReplaced" xml:space="preserve"><value>Yerini yeni kayıt aldı</value></data>
+  <data name="MarketObservation_StateWithdrawn" xml:space="preserve"><value>Geri çekildi</value></data>
+  <data name="MarketObservation_NoQuoteAfterWithdrawal" xml:space="preserve"><value>Bu tarih için geçerli değer yok; kayıt geri çekildi.</value></data>
+  <data name="MarketObservation_NotCurrentNotice" xml:space="preserve"><value>Bu kayıt artık geçerli değil. Düzeltmeyi geçerli kayıt üzerinde yapın.</value></data>
+  <data name="MarketObservation_PredecessorLink" xml:space="preserve"><value>Önceki kayıt</value></data>
+  <data name="MarketObservation_SuccessorLink" xml:space="preserve"><value>Sonraki kayıt</value></data>
+  <data name="MarketObservation_CurrentLink" xml:space="preserve"><value>Daha yeni kaydı aç</value></data>
+  <data name="MarketObservation_ExistingLink" xml:space="preserve"><value>Bu tarihteki güncel kaydı aç</value></data>
+  <data name="MarketObservation_ReplaceHeading" xml:space="preserve"><value>Değeri düzelt</value></data>
+  <data name="MarketObservation_RestoreHeading" xml:space="preserve"><value>Yeni değer kaydet</value></data>
+  <data name="MarketObservation_ReplaceIntroduction" xml:space="preserve"><value>Seri ve tarih aynı kalır; değer ve kaynak yeniden girilir. Eski kayıt geçmişte kalır.</value></data>
+  <data name="MarketObservation_ReplaceSubmit" xml:space="preserve"><value>Düzeltmeyi kaydet</value></data>
+  <data name="MarketObservation_WithdrawHeading" xml:space="preserve"><value>Geri çek</value></data>
+  <data name="MarketObservation_WithdrawIntroduction" xml:space="preserve"><value>Seri veya tarih yanlışsa kaydı geri çekin. Değerleme daha eski geçerli bir gözleme döner veya fiyatı eksik gösterir.</value></data>
+  <data name="MarketObservation_WithdrawSubmit" xml:space="preserve"><value>Yalnızca geri çek</value></data>
+  <data name="MarketObservation_WithdrawAndRecordSubmit" xml:space="preserve"><value>Geri çek ve doğrusunu kaydet</value></data>
+  <data name="Correction_Heading" xml:space="preserve"><value>İki adımlı düzeltme</value></data>
+  <data name="Correction_WithdrawnDone" xml:space="preserve"><value>1. adım tamamlandı: yanlış kayıt geri çekildi.</value></data>
+  <data name="Correction_RecordPending" xml:space="preserve"><value>2. adım henüz kaydedilmedi: doğru gözlemi kaydedin.</value></data>
+  <data name="Correction_RecordDone" xml:space="preserve"><value>2. adım tamamlandı: doğru gözlem kaydedildi.</value></data>
+  <data name="MarketObservation_Validation_Series" xml:space="preserve"><value>Listeden geçerli bir seri seçin.</value></data>
+  <data name="MarketObservation_Validation_Price" xml:space="preserve"><value>Sıfırdan büyük, en çok 8 ondalık basamaklı bir sayı girin; binlik ayırıcı kullanmayın.</value></data>
+  <data name="MarketObservation_Validation_BidAboveAsk" xml:space="preserve"><value>Satış fiyatı alış fiyatından düşük olamaz.</value></data>
+  <data name="MarketObservation_Validation_SourceCode" xml:space="preserve"><value>Kaynak kodu 1–64 karakter olmalı; yalnızca A–Z, 0–9, tire ve alt çizgi.</value></data>
+  <data name="MarketObservation_Validation_SourceLabel" xml:space="preserve"><value>Kaynak adı zorunlu; tek satır ve en çok 120 karakter.</value></data>
+  <data name="MarketObservation_Validation_SourceReference" xml:space="preserve"><value>Kaynak referansı tek satır ve en çok 128 karakter olmalı.</value></data>
+  <data name="MarketObservation_Validation_SourceInstant" xml:space="preserve"><value>Geçerli bir Türkiye saati girin veya alanı boş bırakın.</value></data>
+  <data name="MarketObservation_Validation_Reason" xml:space="preserve"><value>Gerekçe zorunlu; tek satır ve en çok 256 karakter.</value></data>
+  <data name="MarketObservation_Error_InputInvalid" xml:space="preserve"><value>Gözlem bilgileri geçersiz. Alanları kontrol edip yeniden deneyin.</value></data>
+  <data name="MarketObservation_Error_Persistence" xml:space="preserve"><value>Sonuç doğrulanamadı. Aynı formu yeniden gönderin; ilk gönderim kaydedildiyse ikinci bir kayıt oluşmaz.</value></data>
+  <data name="Valuation_Title" xml:space="preserve"><value>Tarihli değerleme</value></data>
+  <data name="Valuation_Introduction" xml:space="preserve"><value>Seçilen tarihteki kayıtlı miktarlar, kaydedilmiş fiyat ve kurlarla her okumada yeniden hesaplanır; sonuç saklanmaz.</value></data>
+  <data name="Valuation_IndicativeNotice" xml:space="preserve"><value>Bu gösterge niteliğinde bir değerdir: işlem maliyetleri ve lot primleri dahil değildir. Satış teklifi veya getiri değildir.</value></data>
+  <data name="Valuation_FilterHeading" xml:space="preserve"><value>Tarih ve kapsam</value></data>
+  <data name="Valuation_AsOfHelp" xml:space="preserve"><value>Zorunlu; bugünden sonra olamaz.</value></data>
+  <data name="Valuation_Submit" xml:space="preserve"><value>Değerle</value></data>
+  <data name="Valuation_WholeHousehold" xml:space="preserve"><value>Tüm hane</value></data>
+  <data name="Valuation_ResultHeading" xml:space="preserve"><value>{0} itibarıyla değerleme</value></data>
+  <data name="Valuation_TotalLabel" xml:space="preserve"><value>Toplam değer</value></data>
+  <data name="Valuation_NoTotal" xml:space="preserve"><value>Toplam değer hesaplanamadı.</value></data>
+  <data name="Valuation_KnownSubtotalLabel" xml:space="preserve"><value>Bilinen ara toplam</value></data>
+  <data name="Valuation_SubtotalNotice" xml:space="preserve"><value>{1} satırın yalnızca {0} tanesi değerlenebildi. Bu sayı toplam değer değildir.</value></data>
+  <data name="Valuation_UnavailableNotice" xml:space="preserve"><value>Sıfırdan farklı hiçbir varlık değerlenemedi. Toplam veya ara toplam gösterilmiyor.</value></data>
+  <data name="Valuation_EmptyNotice" xml:space="preserve"><value>Bu tarihte ve kapsamda açık pozisyon yok; sıfır gerçek sonuçtur.</value></data>
+  <data name="Valuation_NegativeNotice" xml:space="preserve"><value>Bazı miktarlar bu tarihte negatif. Tarihli geçmiş eksik veya sırası hatalı olabilir; işlemleri kontrol edin.</value></data>
+  <data name="Valuation_NegativeLine" xml:space="preserve"><value>Negatif miktar</value></data>
+  <data name="Valuation_LinesHeading" xml:space="preserve"><value>Varlık satırları</value></data>
+  <data name="Valuation_QuantityLabel" xml:space="preserve"><value>Miktar</value></data>
+  <data name="Valuation_FineWeightLabel" xml:space="preserve"><value>Saf altın ağırlığı</value></data>
+  <data name="Valuation_AmountLabel" xml:space="preserve"><value>Değer</value></data>
+  <data name="Valuation_LineUnavailable" xml:space="preserve"><value>Değerlenemedi</value></data>
+  <data name="Valuation_GenuineZeroNote" xml:space="preserve"><value>Hesaplanan değer gerçekten sıfır; eksik değil.</value></data>
+  <data name="Valuation_BaseCashNote" xml:space="preserve"><value>Ana para biriminde nakit; fiyat veya kur gerekmez.</value></data>
+  <data name="Valuation_PriceHeading" xml:space="preserve"><value>Kullanılan fiyat</value></data>
+  <data name="Valuation_FxHeading" xml:space="preserve"><value>Kullanılan kur</value></data>
+  <data name="Valuation_BidUsedLabel" xml:space="preserve"><value>Alış (değerlemede kullanıldı)</value></data>
+  <data name="Valuation_AskInfoLabel" xml:space="preserve"><value>Satış (yalnızca bilgi)</value></data>
+  <data name="Valuation_AgeLabel" xml:space="preserve"><value>Geçen süre</value></data>
+  <data name="Valuation_AgeToday" xml:space="preserve"><value>Aynı gün</value></data>
+  <data name="Valuation_AgeDays" xml:space="preserve"><value>{0} gün</value></data>
+  <data name="Valuation_ObservationLink" xml:space="preserve"><value>Gözlemi aç</value></data>
+  <data name="Valuation_RecordLink" xml:space="preserve"><value>Gözlem kaydet</value></data>
+  <data name="Valuation_UnavailableTitle" xml:space="preserve"><value>Değerleme şu anda hesaplanamıyor</value></data>
+  <data name="Valuation_NotFoundTitle" xml:space="preserve"><value>Seçilen kapsam bulunamadı</value></data>
+  <data name="Valuation_TooLargeTitle" xml:space="preserve"><value>Kapsam çok büyük</value></data>
+  <data name="MarketObservation_StateLabel" xml:space="preserve"><value>Durum</value></data>
+  <data name="MarketObservation_RevisionKindLabel" xml:space="preserve"><value>Kayıt türü</value></data>
+  <data name="MarketObservation_CaptureMethodLabel" xml:space="preserve"><value>Kayıt yöntemi</value></data>
+  <data name="MarketObservation_SourceReferenceFactLabel" xml:space="preserve"><value>Kaynak referansı</value></data>
+  <data name="MarketObservation_SourceInstantFactLabel" xml:space="preserve"><value>Kaynaktaki yayın zamanı</value></data>
+  <data name="MarketObservation_QuoteUnitLabel" xml:space="preserve"><value>Fiyat birimi</value></data>
+  <data name="MarketObservation_RawValuesLabel" xml:space="preserve"><value>Ham E8 değerleri</value></data>
+  <data name="MarketObservation_IdLabel" xml:space="preserve"><value>Gözlem kimliği</value></data>
+  <data name="Valuation_CompletenessLabel" xml:space="preserve"><value>Değerleme durumu</value></data>
+  <data name="Valuation_DerivedAtLabel" xml:space="preserve"><value>Hesaplanma zamanı</value></data>
+  <data name="Valuation_MethodLabel" xml:space="preserve"><value>Yöntem kodu</value></data>
+  <data name="Valuation_FreshnessPolicyLabel" xml:space="preserve"><value>Güncellik kuralı kodu</value></data>
+  <data name="Valuation_RawAmountLabel" xml:space="preserve"><value>Ham tutar (alt birim)</value></data>
+  <data name="Code_MarketSeriesKind_FUND_NAV" xml:space="preserve"><value>Fon birim pay değeri</value></data>
+  <data name="Code_MarketSeriesKind_EQUITY_CLOSE" xml:space="preserve"><value>Hisse kapanış fiyatı</value></data>
+  <data name="Code_MarketSeriesKind_FX_RATE" xml:space="preserve"><value>Döviz kuru</value></data>
+  <data name="Code_MarketSeriesKind_PHYSICAL_GOLD_BID_ASK" xml:space="preserve"><value>Fiziki altın alış/satış fiyatı</value></data>
+  <data name="Code_MarketQuoteUnit_FUND_UNIT" xml:space="preserve"><value>fon birimi</value></data>
+  <data name="Code_MarketQuoteUnit_SHARE" xml:space="preserve"><value>pay</value></data>
+  <data name="Code_MarketQuoteUnit_FOREIGN_CURRENCY_UNIT" xml:space="preserve"><value>yabancı para birimi</value></data>
+  <data name="Code_MarketQuoteUnit_FINE_GRAM" xml:space="preserve"><value>gram saf altın</value></data>
+  <data name="Code_MarketRevisionKind_INITIAL" xml:space="preserve"><value>İlk kayıt</value></data>
+  <data name="Code_MarketRevisionKind_REPLACEMENT" xml:space="preserve"><value>Düzeltme</value></data>
+  <data name="Code_MarketRevisionKind_WITHDRAWAL" xml:space="preserve"><value>Geri çekme</value></data>
+  <data name="Code_MarketCaptureMethod_MANUAL" xml:space="preserve"><value>Elle giriş</value></data>
+  <data name="Code_ValuationCompleteness_COMPLETE" xml:space="preserve"><value>Tam</value></data>
+  <data name="Code_ValuationCompleteness_PARTIAL" xml:space="preserve"><value>Kısmi</value></data>
+  <data name="Code_ValuationCompleteness_UNAVAILABLE" xml:space="preserve"><value>Değerlenemedi</value></data>
+  <data name="Code_ObservationFreshness_FRESH" xml:space="preserve"><value>Güncel</value></data>
+  <data name="Code_ObservationFreshness_STALE" xml:space="preserve"><value>Eskimiş</value></data>
+  <data name="Code_ValuationIssue_PRICE_MISSING" xml:space="preserve"><value>Bu tarihte veya öncesinde kayıtlı fiyat yok</value></data>
+  <data name="Code_ValuationIssue_PRICE_STALE" xml:space="preserve"><value>Fiyat 7 günden eski; değerlemede kullanılmadı</value></data>
+  <data name="Code_ValuationIssue_FX_MISSING" xml:space="preserve"><value>Bu tarihte veya öncesinde kayıtlı kur yok</value></data>
+  <data name="Code_ValuationIssue_FX_STALE" xml:space="preserve"><value>Kur 7 günden eski; değerlemede kullanılmadı</value></data>
+  <data name="Code_ValuationIssue_ASSET_SHAPE_UNSUPPORTED" xml:space="preserve"><value>Bu varlık türü veya birimi değerleme tarafından desteklenmiyor</value></data>
+  <data name="Code_ValuationWarning_NEGATIVE_QUANTITY" xml:space="preserve"><value>Tarihli geçmiş negatif miktara ulaşıyor</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SERIES_INVALID" xml:space="preserve"><value>Seri bilgisi geçersiz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SERIES_NOT_FOUND" xml:space="preserve"><value>Seçilen varlık veya para birimi bulunamadı.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SERIES_UNSUPPORTED" xml:space="preserve"><value>Bu varlık veya para birimi için gözlem kaydedilemez.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_QUOTE_INVALID" xml:space="preserve"><value>Fiyat bilgisi bu seri için geçersiz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SOURCE_INVALID" xml:space="preserve"><value>Kaynak bilgisi geçersiz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_REASON_INVALID" xml:space="preserve"><value>Gerekçe zorunlu; tek satır ve en çok 256 karakter.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_EFFECTIVE_DATE_IN_FUTURE" xml:space="preserve"><value>Geçerlilik tarihi bugünden sonra olamaz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SOURCE_INSTANT_IN_FUTURE" xml:space="preserve"><value>Kaynak zamanı şu andan sonra olamaz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_HOUSEHOLD_NOT_FOUND" xml:space="preserve"><value>Hane bulunamadı.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_NOT_FOUND" xml:space="preserve"><value>Bu gözlem kaydı bu hanede yok.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_SLOT_OCCUPIED" xml:space="preserve"><value>Bu seride bu tarih için zaten kayıt var. Var olan kaydı düzeltin.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_REVISION_NOT_CURRENT" xml:space="preserve"><value>Bu kayıt bu arada değişti. Güncel kaydı açıp yeniden deneyin.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_ALREADY_WITHDRAWN" xml:space="preserve"><value>Bu gözlem zaten geri çekilmiş.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_CURSOR_INVALID" xml:space="preserve"><value>Sayfalama bağlantısı geçersiz.</value></data>
+  <data name="M011Error_MARKET_OBSERVATION_CURSOR_SCOPE_MISMATCH" xml:space="preserve"><value>Sayfalama bağlantısı bu seriye ait değil.</value></data>
+  <data name="M011Error_VALUATION_SCOPE_NOT_FOUND" xml:space="preserve"><value>Seçilen portföy bu hanede yok. Sıfır gösterilmedi.</value></data>
+  <data name="M011Error_VALUATION_DATE_IN_FUTURE" xml:space="preserve"><value>Değerleme tarihi bugünden sonra olamaz.</value></data>
+  <data name="M011Error_VALUATION_SCOPE_TOO_LARGE" xml:space="preserve"><value>Kapsamda 500'den fazla varlık var. Bir portföy seçin; kısmi toplam gösterilmez.</value></data>
+  <data name="M011Error_VALUATION_INPUT_INCONSISTENT" xml:space="preserve"><value>Kayıtlı veriler birbiriyle çelişiyor; güvenilir bir değer hesaplanamadı.</value></data>
+  <data name="M011Error_VALUATION_ARITHMETIC_OVERFLOW" xml:space="preserve"><value>Tutar desteklenen aralığın dışında; değer gösterilmedi.</value></data>
+  <data name="MarketObservations_PricePerUnit" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="MarketObservation_PriceFactLabel" xml:space="preserve"><value>Fiyat</value></data>
+  <data name="MarketObservation_RateFactLabel" xml:space="preserve"><value>Kur</value></data>
+  <data name="MarketObservation_BidFactLabel" xml:space="preserve"><value>Alış</value></data>
+  <data name="MarketObservation_AskFactLabel" xml:space="preserve"><value>Satış</value></data>
+  <data name="MarketObservation_SourceFactLabel" xml:space="preserve"><value>Kaynak</value></data>
+  <data name="MarketObservation_SeriesKindLabel" xml:space="preserve"><value>Seri türü</value></data>
+  <data name="MarketObservation_HistoryLink" xml:space="preserve"><value>Bu serinin geçmişini aç</value></data>
+  <data name="Correction_WithdrawnLabel" xml:space="preserve"><value>Geri çekilen kayıt</value></data>
+  <data name="Correction_RecordedLabel" xml:space="preserve"><value>Yeni kayıt</value></data>
+  <data name="Valuation_ScopeLabel" xml:space="preserve"><value>Kapsam</value></data>
+  <data name="Valuation_FreshnessLabel" xml:space="preserve"><value>Güncellik</value></data>
+  <data name="Valuation_IssuesLabel" xml:space="preserve"><value>Değerlenememe nedenleri</value></data>
+  <data name="Valuation_ObservationIdsLabel" xml:space="preserve"><value>Gözlem kimlikleri</value></data>
 </root>
