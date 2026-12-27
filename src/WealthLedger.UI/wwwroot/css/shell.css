@@ -182,6 +182,11 @@ fieldset.panel > legend,
     gap: 1rem;
 }
 
+/* A title can be free text, such as an evidence label. */
+.transaction-card__header > :first-child {
+    min-width: 0;
+}
+
 .transaction-card__header h2 {
     font-size: 1.25rem;
 }

@@ -49,34 +49,38 @@
             <p class="state-text">@Text[WealthLedger.UI.Pages.Record.PhysicalGoldReverseModel.EligibilityResourceKey(Model.Preview.EligibilityCode)]</p>
             @if (Model.Preview.CanReverse)
             {
-                <table class="data-table">
-                    <thead><tr><th scope="col">@Text["GoldReverse_Sequence"]</th><th scope="col">@Text["GoldReverse_Role"]</th><th scope="col">@Text["GoldReverse_QuantityEffect"]</th></tr></thead>
-                    <tbody>
-                    @foreach (var entry in Model.Preview.InverseEntries.OrderBy(x => x.Sequence))
-                    {
-                        <tr>
-                            <td data-label="@Text["GoldReverse_Sequence"]">@entry.Sequence</td>
-                            <td data-label="@Text["GoldReverse_Role"]"><code>@entry.Role</code></td>
-                            <td data-label="@Text["GoldReverse_QuantityEffect"]" aria-label="@Model.PresentEntry(entry).AssistiveText">@Model.PresentEntry(entry).Text</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th scope="col">@Text["GoldReverse_Sequence"]</th><th scope="col">@Text["GoldReverse_Role"]</th><th scope="col">@Text["GoldReverse_QuantityEffect"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var entry in Model.Preview.InverseEntries.OrderBy(x => x.Sequence))
+                        {
+                            <tr>
+                                <td data-label="@Text["GoldReverse_Sequence"]">@entry.Sequence</td>
+                                <td data-label="@Text["GoldReverse_Role"]"><code>@entry.Role</code></td>
+                                <td data-label="@Text["GoldReverse_QuantityEffect"]" aria-label="@Model.PresentEntry(entry).AssistiveText">@Model.PresentEntry(entry).Text</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
 
                 <h3>@Text["GoldReverse_LotEffectsTitle"]</h3>
-                <table class="data-table">
-                    <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_GrossDelta"]</th><th scope="col">@Text["GoldReceipt_PieceDelta"]</th></tr></thead>
-                    <tbody>
-                    @foreach (var allocation in Model.Preview.InverseLotAllocations)
-                    {
-                        <tr>
-                            <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@allocation.AssetLotId.ToString("D")</code></td>
-                            <td data-label="@Text["GoldReceipt_GrossDelta"]">@Model.Values.Quantity(allocation.QuantityDelta.RawE8, WealthLedger.Domain.Assets.AssetUnit.GrossGram, WealthLedger.UI.Presentation.QuantitySign.SignedDelta).Text</td>
-                            <td data-label="@Text["GoldReceipt_PieceDelta"]">@(allocation.PhysicalGoldPieceDelta > 0 ? "+" : string.Empty)@allocation.PhysicalGoldPieceDelta</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_GrossDelta"]</th><th scope="col">@Text["GoldReceipt_PieceDelta"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var allocation in Model.Preview.InverseLotAllocations)
+                        {
+                            <tr>
+                                <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@allocation.AssetLotId.ToString("D")</code></td>
+                                <td data-label="@Text["GoldReceipt_GrossDelta"]">@Model.Values.Quantity(allocation.QuantityDelta.RawE8, WealthLedger.Domain.Assets.AssetUnit.GrossGram, WealthLedger.UI.Presentation.QuantitySign.SignedDelta).Text</td>
+                                <td data-label="@Text["GoldReceipt_PieceDelta"]">@(allocation.PhysicalGoldPieceDelta > 0 ? "+" : string.Empty)@allocation.PhysicalGoldPieceDelta</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
 

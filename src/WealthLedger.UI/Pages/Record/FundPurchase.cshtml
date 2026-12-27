@@ -122,26 +122,28 @@
                     @if (preview.Costs.Count > 0)
                     {
                         <h3>@Text["Fund_Review_CostsTitle"]</h3>
-                        <table class="data-table">
-                            <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">@Text["Fund_CostTypeLabel"]</th>
-                                    <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
-                                    <th scope="col">@Text["Fund_CostAmountLabel"]</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var cost in preview.Costs)
-                                {
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
+                                <thead>
                                     <tr>
-                                        <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
-                                        <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
-                                        <td>@Model.PresentMoney(cost.Amount.MinorUnits, currency).Text</td>
+                                        <th scope="col">@Text["Fund_CostTypeLabel"]</th>
+                                        <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
+                                        <th scope="col">@Text["Fund_CostAmountLabel"]</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cost in preview.Costs)
+                                    {
+                                        <tr>
+                                            <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
+                                            <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
+                                            <td>@Model.PresentMoney(cost.Amount.MinorUnits, currency).Text</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
 
                     @if (preview.WarningCodes.Count > 0)

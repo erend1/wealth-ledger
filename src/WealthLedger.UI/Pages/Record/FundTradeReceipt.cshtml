@@ -138,56 +138,58 @@
                     : Text["FundReceipt_ConsumedLotsTitle"])
             </h2>
 
-            <table class="data-table">
-                <caption class="visually-hidden">@Text["FundReceipt_ConsumedLotsTitle"]</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">@Text["FundReceipt_LotId"]</th>
-                        <th scope="col">@Text["FundSale_Plan_AcquiredOn"]</th>
-                        <th scope="col">@Text["FundSale_Plan_Consumed"]</th>
-                        <th scope="col">@Text["FundSale_Plan_CostStatus"]</th>
-                        <th scope="col">@Text["FundSale_Plan_LotCost"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var allocation in facts.Allocations)
-                    {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <caption class="visually-hidden">@Text["FundReceipt_ConsumedLotsTitle"]</caption>
+                    <thead>
                         <tr>
-                            <td><code>@allocation.AssetLotId.ToString("D")</code></td>
-                            <td>
-                                @if (allocation.AcquiredOn is DateOnly acquired)
-                                {
-                                    @Model.Values.BusinessDate(acquired).Text
-                                }
-                                else
-                                {
-                                    <span class="state-text state-text--unavailable">@Text["State_Unknown"]</span>
-                                }
-                            </td>
-                            <td>
-                                @Model.Values.Quantity(
-                                    allocation.Quantity.RawE8,
-                                    WealthLedger.Domain.Assets.AssetUnit.FundUnit,
-                                    WealthLedger.UI.Presentation.QuantitySign.Absolute).Text
-                            </td>
-                            <td><code>@FundTradeDisplayCodes.CostStatus(allocation.CostStatus)</code></td>
-                            <td>
-                                @if (allocation.LotCostBasis is not null)
-                                {
-                                    @Model.Values.Money(
-                                        allocation.LotCostBasis.MinorUnits,
-                                        allocation.LotCostBasis.Currency.Value,
-                                        digits).Text
-                                }
-                                else
-                                {
-                                    <span class="state-text state-text--unavailable">@Text["State_Unknown"]</span>
-                                }
-                            </td>
+                            <th scope="col">@Text["FundReceipt_LotId"]</th>
+                            <th scope="col">@Text["FundSale_Plan_AcquiredOn"]</th>
+                            <th scope="col">@Text["FundSale_Plan_Consumed"]</th>
+                            <th scope="col">@Text["FundSale_Plan_CostStatus"]</th>
+                            <th scope="col">@Text["FundSale_Plan_LotCost"]</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var allocation in facts.Allocations)
+                        {
+                            <tr>
+                                <td><code>@allocation.AssetLotId.ToString("D")</code></td>
+                                <td>
+                                    @if (allocation.AcquiredOn is DateOnly acquired)
+                                    {
+                                        @Model.Values.BusinessDate(acquired).Text
+                                    }
+                                    else
+                                    {
+                                        <span class="state-text state-text--unavailable">@Text["State_Unknown"]</span>
+                                    }
+                                </td>
+                                <td>
+                                    @Model.Values.Quantity(
+                                        allocation.Quantity.RawE8,
+                                        WealthLedger.Domain.Assets.AssetUnit.FundUnit,
+                                        WealthLedger.UI.Presentation.QuantitySign.Absolute).Text
+                                </td>
+                                <td><code>@FundTradeDisplayCodes.CostStatus(allocation.CostStatus)</code></td>
+                                <td>
+                                    @if (allocation.LotCostBasis is not null)
+                                    {
+                                        @Model.Values.Money(
+                                            allocation.LotCostBasis.MinorUnits,
+                                            allocation.LotCostBasis.Currency.Value,
+                                            digits).Text
+                                    }
+                                    else
+                                    {
+                                        <span class="state-text state-text--unavailable">@Text["State_Unknown"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         @if (verification.RealizedCost is not null)
@@ -266,26 +268,28 @@
         {
             <section class="panel flow" aria-labelledby="fund-receipt-costs-heading">
                 <h2 id="fund-receipt-costs-heading">@Text["Fund_Review_CostsTitle"]</h2>
-                <table class="data-table">
-                    <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">@Text["Fund_CostTypeLabel"]</th>
-                            <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
-                            <th scope="col">@Text["Fund_CostAmountLabel"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var cost in facts.Costs)
-                        {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
+                        <thead>
                             <tr>
-                                <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
-                                <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
-                                <td>@Model.Values.Money(cost.Amount.MinorUnits, currency, digits).Text</td>
+                                <th scope="col">@Text["Fund_CostTypeLabel"]</th>
+                                <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
+                                <th scope="col">@Text["Fund_CostAmountLabel"]</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var cost in facts.Costs)
+                            {
+                                <tr>
+                                    <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
+                                    <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
+                                    <td>@Model.Values.Money(cost.Amount.MinorUnits, currency, digits).Text</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </section>
         }
 

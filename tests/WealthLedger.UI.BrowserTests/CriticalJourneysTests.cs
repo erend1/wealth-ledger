@@ -14,7 +14,9 @@ public sealed class CriticalJourneysTests
 {
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(60);
 
-    private const string EvidenceLabel = "Synthetic browser statement";
+    // One unbroken word that is wider than a card at 640 CSS pixels.
+    private const string EvidenceLabel =
+        "SYNTHETIC_BROWSER_STATEMENT_FOR_THE_PHYSICAL_GOLD_VAULT_COUNT_2026";
 
     private const string EvidenceReference = "BROWSER-EVIDENCE-REFERENCE";
 
@@ -1103,7 +1105,8 @@ public sealed class CriticalJourneysTests
             page,
             baseAddress,
             group.AssetLotId,
-            grossWeight: "8",
+            // Eight decimals make the lot tables as wide as real weights do.
+            grossWeight: "7,12345678",
             pieceCount: "1",
             unitPrice: "150",
             consideration: "1200",
@@ -1853,8 +1856,8 @@ public sealed class CriticalJourneysTests
         Assert.Equal(1, await page.Locator("#gold-sale-review-heading").CountAsync());
         Assert.Equal(
             1,
-            await page.Locator(
-                    "#gold-sale-review-heading ~ table:first-of-type tbody tr")
+            await page.Locator("#gold-sale-review-heading")
+                .Locator("xpath=following::table[1]//tbody/tr")
                 .CountAsync());
         var reviewText = await page.Locator("main").InnerTextAsync();
         Assert.Contains(assetLotId.ToString("D"), reviewText);
