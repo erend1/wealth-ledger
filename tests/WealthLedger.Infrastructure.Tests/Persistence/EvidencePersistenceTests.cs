@@ -312,6 +312,73 @@ public sealed class EvidencePersistenceTests
         Assert.Equal(EvidenceErrorCategory.Conflict, exception.Category);
     }
 
+    [Theory]
+    [InlineData("evidence-late", "Synthetic statement", null)]
+    [InlineData("evidence-late", "Synthetic other statement", typeof(IdempotencyConflictException))]
+    [InlineData("evidence-other", "Synthetic statement", typeof(EvidenceException))]
+    public async Task SupersessionCommittedBetweenLookupAndRead_ReplaysOnlyTheSameCommand(
+        string lateKey,
+        string lateLabel,
+        Type? expectedFailure)
+    {
+        await using var database = await SqliteTestDatabase.CreateAsync();
+        var fixture = await EvidenceTestData.SeedAsync(database.CreateContext);
+        Guid original;
+        var winner = Guid.Empty;
+
+        await using (var context = database.CreateContext())
+        {
+            original = (await EvidenceTestData.RecordUseCase(context).ExecuteAsync(
+                "evidence-late-original",
+                EvidenceTestData.Command())).EvidenceId;
+        }
+
+        RecordEvidenceCommand Replacement(string label)
+            => EvidenceTestData.Command(
+                label: label,
+                supersedesEvidenceId: original,
+                transactionIds: [fixture.FirstPostedId],
+                attachment: EvidenceTestData.PdfUpload());
+
+        await using var lateContext = database.CreateContext();
+        var late = new RecordEvidenceUseCase(
+            new InterleavingEvidenceStore(
+                new EfCoreEvidenceStore(lateContext),
+                async () =>
+                {
+                    await using var context = database.CreateContext();
+                    winner = (await EvidenceTestData.RecordUseCase(context).ExecuteAsync(
+                        "evidence-late",
+                        Replacement("Synthetic statement"))).EvidenceId;
+                }),
+            new EvidenceTestData.FixedTimeProvider(EvidenceTestData.Now.AddMinutes(1)));
+
+        if (expectedFailure is null)
+        {
+            var result = await late.ExecuteAsync(lateKey, Replacement(lateLabel));
+            Assert.Equal(winner, result.EvidenceId);
+        }
+        else
+        {
+            var failure = await Assert.ThrowsAsync(
+                expectedFailure,
+                () => late.ExecuteAsync(lateKey, Replacement(lateLabel)));
+
+            if (failure is EvidenceException refused)
+            {
+                Assert.Equal(EvidenceErrorCodes.SupersessionInvalid, refused.ErrorCode);
+                Assert.Equal(EvidenceErrorCategory.Conflict, refused.Category);
+            }
+        }
+
+        // Only the original record and the winner's replacement are retained.
+        Assert.NotEqual(Guid.Empty, winner);
+        Assert.Equal(2L, await CountAsync(database, "EvidenceRecord"));
+        Assert.Equal(1L, await CountAsync(database, "EvidenceAttachment"));
+        Assert.Equal(1L, await CountAsync(database, "EvidenceTransactionLink"));
+        Assert.Equal(2L, await CountAsync(database, "EvidenceCommandReceipt"));
+    }
+
     [Fact]
     public async Task AttachmentContent_FailsClosedForMarkupStoredAsPdf()
     {
@@ -727,5 +794,81 @@ public sealed class EvidencePersistenceTests
             .ToListAsync();
 
         return string.Join(';', rows) + "#" + string.Join(';', entries);
+    }
+
+    /// <summary>
+    /// Lets another writer commit after this request's receipt lookup and
+    /// before it reads the evidence record it supersedes.
+    /// </summary>
+    private sealed class InterleavingEvidenceStore(
+        IEvidenceStore inner,
+        Func<Task> beforeFindEvidence)
+        : IEvidenceStore
+    {
+        public async Task<EvidenceRecordReference?> FindEvidenceAsync(
+            Guid evidenceId,
+            CancellationToken cancellationToken = default)
+        {
+            await beforeFindEvidence();
+            return await inner.FindEvidenceAsync(evidenceId, cancellationToken);
+        }
+
+        public Task<bool> HouseholdExistsAsync(
+            Guid householdId,
+            CancellationToken cancellationToken = default)
+            => inner.HouseholdExistsAsync(householdId, cancellationToken);
+
+        public Task<bool> InstitutionExistsAsync(
+            Guid institutionId,
+            CancellationToken cancellationToken = default)
+            => inner.InstitutionExistsAsync(institutionId, cancellationToken);
+
+        public Task<EvidenceAccountReference?> FindAccountAsync(
+            Guid accountId,
+            CancellationToken cancellationToken = default)
+            => inner.FindAccountAsync(accountId, cancellationToken);
+
+        public Task<IReadOnlyList<EvidenceTransactionReference>> FindTransactionsAsync(
+            IReadOnlyCollection<Guid> transactionIds,
+            CancellationToken cancellationToken = default)
+            => inner.FindTransactionsAsync(transactionIds, cancellationToken);
+
+        public Task<EvidenceCommandReceipt?> FindReceiptAsync(
+            EvidenceCommandScope scope,
+            CancellationToken cancellationToken = default)
+            => inner.FindReceiptAsync(scope, cancellationToken);
+
+        public Task<EvidenceCommitResult> TryCommitAsync(
+            EvidenceCommandReceipt receipt,
+            EvidenceRecord record,
+            CancellationToken cancellationToken = default)
+            => inner.TryCommitAsync(receipt, record, cancellationToken);
+
+        public Task<int> AddTransactionLinksAsync(
+            IReadOnlyCollection<EvidenceTransactionLink> links,
+            CancellationToken cancellationToken = default)
+            => inner.AddTransactionLinksAsync(links, cancellationToken);
+
+        public Task<EvidenceObservationReferences> FindObservationReferencesAsync(
+            IReadOnlyCollection<Guid> portfolioIds,
+            IReadOnlyCollection<Guid> accountIds,
+            IReadOnlyCollection<Guid> assetIds,
+            CancellationToken cancellationToken = default)
+            => inner.FindObservationReferencesAsync(
+                portfolioIds,
+                accountIds,
+                assetIds,
+                cancellationToken);
+
+        public Task<IReadOnlyList<EvidenceObservation>> ListObservationsAsync(
+            Guid evidenceId,
+            CancellationToken cancellationToken = default)
+            => inner.ListObservationsAsync(evidenceId, cancellationToken);
+
+        public Task<int> AddObservationsAsync(
+            Guid evidenceId,
+            IReadOnlyCollection<EvidenceObservation> observations,
+            CancellationToken cancellationToken = default)
+            => inner.AddObservationsAsync(evidenceId, observations, cancellationToken);
     }
 }
