@@ -11,7 +11,9 @@ namespace WealthLedger.Application.Evidence;
 /// </summary>
 /// <remarks>
 /// The command is retry-safe under ADR-006: an equivalent replay of the same
-/// idempotency key returns the original record and retains nothing new.
+/// idempotency key returns the original record and retains nothing new. The
+/// receipt is looked up again before an already superseded record is refused,
+/// because an equivalent concurrent request may have superseded it.
 /// Evidence never posts or edits a ledger transaction.
 /// </remarks>
 public sealed class RecordEvidenceUseCase
@@ -73,7 +75,32 @@ public sealed class RecordEvidenceUseCase
         var recordedAtUtc = _timeProvider.GetUtcNow();
 
         EnsureNotInFuture(normalized.EffectiveDate, recordedAtUtc);
-        await ValidateReferencesAsync(normalized, cancellationToken);
+
+        try
+        {
+            await ValidateReferencesAsync(normalized, cancellationToken);
+        }
+        catch (EvidenceException exception)
+            when (exception is
+            {
+                Category: EvidenceErrorCategory.Conflict,
+                ErrorCode: EvidenceErrorCodes.SupersessionInvalid
+            })
+        {
+            // An equivalent writer may have committed after the first lookup.
+            // The record is then superseded by this command's own result,
+            // which must be replayed and not refused.
+            var concurrentReceipt = await _store.FindReceiptAsync(
+                scope,
+                cancellationToken);
+
+            if (concurrentReceipt is null)
+            {
+                throw;
+            }
+
+            return ResolveReceipt(scope, normalized, concurrentReceipt);
+        }
 
         var record = EvidenceRecord.Create(
             Guid.NewGuid(),
