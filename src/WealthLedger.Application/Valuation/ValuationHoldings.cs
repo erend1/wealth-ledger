@@ -95,9 +95,7 @@ internal sealed class ValuationHoldingDerivation
                     asset.AssetName,
                     asset.AssetType,
                     asset.AssetBaseUnit,
-                    asset.AssetBaseCurrencyCode is { } code
-                        ? new CurrencyCode(code)
-                        : null,
+                    ToStoredCurrency(asset.AssetBaseCurrencyCode),
                     asset.AssetIsActive,
                     quantityRawE8,
                     fineWeightRaw));
@@ -159,6 +157,20 @@ internal sealed class ValuationHoldingDerivation
         return unmatched.Values.All(difference => difference.IsZero)
             ? fineWeights
             : throw ValuationException.InputInconsistent();
+    }
+
+    // A malformed stored code is not the caller's fault, so it must not
+    // surface as an argument error.
+    private static CurrencyCode? ToStoredCurrency(string? code)
+    {
+        try
+        {
+            return code is null ? null : new CurrencyCode(code);
+        }
+        catch (ArgumentException exception)
+        {
+            throw ValuationException.InputInconsistent(exception);
+        }
     }
 
     private static bool IsPhysicalGold(PositionInventoryItem item)

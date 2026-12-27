@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WealthLedger.Application.Valuation;
 using WealthLedger.Domain.MarketReference;
-using WealthLedger.Domain.ValueObjects;
 
 namespace WealthLedger.Infrastructure.Persistence;
 
@@ -38,7 +37,7 @@ public sealed class EfCoreValuationReadStore : IValuationReadStore
         return row is null
             ? null
             : new ValuationScope(
-                new CurrencyCode(row.Code),
+                EfCoreMarketObservationReadStore.ToStoredCurrency(row.Code),
                 row.MinorUnitDigits);
     }
 
