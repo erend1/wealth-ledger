@@ -501,6 +501,12 @@ neutralizes its original for those predicates. Stable SQLite abort codes allow
 Infrastructure to distinguish an existing opening, prior effective history,
 and a malformed opening without exposing SQL or stored values.
 
+An equivalent same-key retry returns the winner's result whether the winner
+commits before or after the retry reads the scope's history. The receipt insert
+precedes the Posted transition, so a later collision resolves to the winner's
+receipt; for an earlier commit, the Application looks the receipt up again
+before it refuses the scope as already opened. A different key is still refused.
+
 The transaction, entry, all new lots/details/allocations, command receipt, and
 final Posted transition share one explicit SQLite transaction. Direct-SQL,
 independent-connection race, rollback, up/down, and older-schema migration tests

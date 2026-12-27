@@ -7,6 +7,15 @@ using WealthLedger.Domain.ValueObjects;
 
 namespace WealthLedger.Application.OpeningBalances;
 
+/// <summary>
+/// Records one reviewed opening balance as an immutable posted transaction.
+/// </summary>
+/// <remarks>
+/// The command is retry-safe under ADR-006: an equivalent replay of the same
+/// idempotency key returns the original result and posts nothing new. The
+/// receipt is looked up again before an already existing opening is refused,
+/// because an equivalent concurrent request may have posted it.
+/// </remarks>
 public sealed class RecordOpeningBalanceUseCase
 {
     private const int MaximumIdempotencyKeyLength = 256;
@@ -74,14 +83,41 @@ public sealed class RecordOpeningBalanceUseCase
 
         var recordedAtUtc = _timeProvider.GetUtcNow();
 
-        var validated =
-            await OpeningBalanceCommandEvaluator.EvaluateAsync(
+        ValidatedOpeningBalance validated;
+
+        try
+        {
+            validated =
+                await OpeningBalanceCommandEvaluator.EvaluateAsync(
+                    normalized,
+                    recordedAtUtc,
+                    _timeProvider.LocalTimeZone,
+                    _referenceStore,
+                    _historyStore,
+                    cancellationToken);
+        }
+        catch (OpeningBalanceException exception)
+            when (exception.ErrorCode == OpeningBalanceErrorCodes.AlreadyExists)
+        {
+            // An equivalent writer may have committed after the first lookup.
+            // The existing opening is then this command's own result, which
+            // must be replayed and not refused.
+            var concurrentReceipt =
+                await _submissionStore.FindReceiptAsync(
+                    scope,
+                    cancellationToken);
+
+            if (concurrentReceipt is null)
+            {
+                throw;
+            }
+
+            return await ResolveReceiptAsync(
+                scope,
                 normalized,
-                recordedAtUtc,
-                _timeProvider.LocalTimeZone,
-                _referenceStore,
-                _historyStore,
+                concurrentReceipt,
                 cancellationToken);
+        }
 
         var fingerprint =
             RecordOpeningBalanceCommandFingerprint.ComputeCurrent(
