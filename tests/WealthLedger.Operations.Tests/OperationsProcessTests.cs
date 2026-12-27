@@ -33,6 +33,9 @@ public sealed class OperationsProcessTests : IDisposable
     {
         var initialize = await RunAsync("database", "initialize");
         AssertSuccess(initialize, "SUCCESS DATABASE_INITIALIZE");
+        Assert.Contains(
+            "LatestMigration: 20261225065940_011_MarketObservationPersistence",
+            initialize.StandardOutput);
         Assert.True(File.Exists(_databasePath));
 
         var initialStatus = await RunAsync("status");

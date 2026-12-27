@@ -17,6 +17,16 @@
     <ProjectReference Include="..\..\src\WealthLedger.Infrastructure\WealthLedger.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!--
+    The recovery drill starts the real operations program. It is only built
+    here, never copied: both programs own an appsettings.json, and one would
+    overwrite the other in this output folder.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WealthLedger.Operations\WealthLedger.Operations.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <AssemblyMetadata Include="OperationsAssembly" Value="$(MSBuildThisFileDirectory)../../src/WealthLedger.Operations/bin/$(Configuration)/$(TargetFramework)/WealthLedger.Operations.dll" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
