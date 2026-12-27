@@ -273,6 +273,32 @@ Only a `Ready` process maps the market observation and dated valuation routes.
   log holds no identities, retry keys, cursors, quotes, sources, reasons,
   quantities, amounts, paths, SQL or stack traces.
 
+### M011 recovery evidence
+
+A process test starts from a synthetic database at migration 010 that holds
+cash, foreign cash, fund, equity and gold positions, a reversed sale and a
+reconciled statement with a retained file. It uses the real operations program
+and host throughout:
+
+1. `database migrate` creates one pre-migration package first. The package
+   verifies as `MigrationRequired`, and its staged copy holds the original rows
+   and no market table.
+2. The migrated host records all four series, a replacement and a withdrawal,
+   and derives complete, partial and unavailable valuations.
+3. `backup create`, `backup verify` and `restore stage` produce an isolated
+   copy, and a fresh host over it serves the same revisions, valuations,
+   inventory, evidence and reconciliation run. Every retry returns its original
+   revision and writes nothing, and a changed payload or a stale revision is
+   still refused.
+
+Every row outside the market tables and the migration history, including
+posted, lot, evidence, reconciliation and receipt rows, is equal before the
+migration, after it, after the observations and after the restore. The restored
+copy still refuses to update an observation or a posted entry. Neither
+program's output holds household text, sources, reasons, retry keys, the
+checked quotes and amounts, or SQL, and the host prints no path under the test
+root. The operations commands print the database and package paths by design.
+
 ## Remaining operational boundaries
 
 The application does not implement application-managed encryption, authentication,

@@ -226,6 +226,23 @@ If migration reports failure:
 
 Do not edit a historical migration or directly modify `__EFMigrationsHistory`.
 
+### Upgrade an M010 database for market observations
+
+Migration `011_MarketObservationPersistence` adds the market observation
+tables. They start empty, nothing is copied into them from trade prices or
+reconciliation observations, and no existing row changes. Until the migration
+has run, this version starts in `Blocked` and serves no ledger or market route.
+
+The pre-migration package holds the database as it was at migration 010.
+`backup verify` reports it as `MigrationRequired`, and `restore stage` can stage
+it. Use such a copy with the matching earlier application version, or migrate
+the copy. It has none of the observations recorded after the upgrade, so
+compare what each generation holds before an active replacement.
+
+The host is `Ready` again right after the migration, because the pre-migration
+package is a verified backup of the same workspace. Create a new backup once
+observations have been recorded: only a later package carries them.
+
 ## Deliberately replace the active database
 
 Use ordinary isolated staging for drills. Active replacement is reserved for a
@@ -359,6 +376,13 @@ staged copy, read back the evidence records, each retained file's SHA-256 and
 the reconciliation runs as well as the ledger. An M010 process test proves
 that the normal package carries all of them.
 
+Market observations and their retry receipts also live inside the database. A
+valuation is never stored: a restored copy derives it again from its ledger and
+observations. In a drill, read back the observation history of a series and a
+valuation for one date, and compare them with the live host. Everything except
+`derivedAtUtc` must be equal. An M011 process test proves this from a
+migration 010 database onward.
+
 ## Synthetic verification workflow
 
 The process tests execute the same commands against unique temporary paths and
@@ -384,6 +408,8 @@ dotnet test tests/WealthLedger.Infrastructure.Tests/WealthLedger.Infrastructure.
 
 dotnet test tests/WealthLedger.Api.Tests/WealthLedger.Api.Tests.csproj --no-restore --filter FullyQualifiedName~LocalHosting_M010EvidenceAndReconciliationBackupReadsBackFromFreshProcess --verbosity minimal
 
+dotnet test tests/WealthLedger.Api.Tests/WealthLedger.Api.Tests.csproj --no-restore --filter FullyQualifiedName~LocalHosting_M011MigrationBackupAndRestoreReadBackFromFreshProcess --verbosity minimal
+
 dotnet test WealthLedger.slnx --no-restore --verbosity minimal
 dotnet format WealthLedger.slnx --verify-no-changes --no-restore --verbosity minimal
 dotnet ef migrations has-pending-model-changes --project src/WealthLedger.Infrastructure/WealthLedger.Infrastructure.csproj --startup-project src/WealthLedger.Infrastructure/WealthLedger.Infrastructure.csproj --context WealthLedgerDbContext --no-build
@@ -396,6 +422,13 @@ recovery evidence without using real household data. The two M010 commands add
 the 008 -> 010 -> 008 -> 010 migration round trip over M009 history and the
 fresh-process readback of evidence, retained files, observations and
 reconciliation runs from a staged backup.
+
+The M011 command runs the whole upgrade through the real operations program and
+host: a migration 010 database, `database migrate` with its verified
+pre-migration package, market observations and valuations on the migrated host,
+`backup create`, `backup verify`, `restore stage`, and a fresh host over the
+staged copy. It compares every row outside the market tables before and after
+the migration and the restore.
 
 `docs/PROJECT_STATE.md` records the current verified checkpoint, its test
 counts, and its migration chain; `CHANGELOG.md` and the milestone verification
