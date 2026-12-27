@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using WealthLedger.Application.CoreLedger;
 using WealthLedger.Application.Evidence;
+using WealthLedger.Application.FundTrades;
 using WealthLedger.Application.LocalData;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Application.PhysicalGold;
@@ -31,8 +32,9 @@ namespace WealthLedger.Api.Tests.LocalData;
 /// </summary>
 /// <remarks>
 /// The core portfolio holds 969,900.00 TRY, 125.5 fund units, and 30 g of 916
-/// and 20 g of 995 gold; a gold sale was posted and reversed. The side
-/// portfolio holds 1,000.25 USD and 12 shares priced in USD, of unknown cost.
+/// and 20 g of 995 gold; the fund purchase carries a commission, and a gold
+/// sale was posted and reversed. The side portfolio holds 1,000.25 USD and 12
+/// shares priced in USD, of unknown cost.
 /// </remarks>
 internal sealed record M010DrillDatabase(
     Guid HouseholdId,
@@ -45,25 +47,6 @@ internal sealed record M010DrillDatabase(
     internal const string Migration = "20261028082512_010_ReconciliationPersistence";
 
     internal static readonly DateOnly StatementDate = new(2026, 9, 10);
-
-    /// <summary>Every fact table that must survive, each with at least one row.</summary>
-    internal static readonly string[] PopulatedTables =
-    [
-        "AssetLot",
-        "CashFlowDetail",
-        "CommandReceipt",
-        "EvidenceAttachment",
-        "EvidenceObservation",
-        "EvidenceRecord",
-        "EvidenceTransactionLink",
-        "LedgerTransaction",
-        "LotEntryAllocation",
-        "PhysicalGoldLotDetail",
-        "ReconciliationItem",
-        "ReconciliationItemResolution",
-        "ReconciliationRun",
-        "TransactionEntry"
-    ];
 
     internal static async Task<M010DrillDatabase> CreateAsync(
         string databasePath,
@@ -247,10 +230,18 @@ internal sealed record M010DrillDatabase(
                 setup.FundAssetId,
                 setup.CashAssetId,
                 Quantity.FromDecimal(125.5m),
-                UnitPrice.FromDecimal(200m, CurrencyCode.TRY),
+                UnitPrice.FromDecimal(199.9m, CurrencyCode.TRY),
                 Lira(2_510_000),
                 September(2),
-                ExternalReference: "DRILL-FUND"));
+                ExternalReference: "DRILL-FUND",
+                Costs:
+                [
+                    new FundTradeCostInput(
+                        CostType.Commission,
+                        CostTreatment.IncludedInConsideration,
+                        Lira(1_255),
+                        "Synthetic drill commission.")
+                ]));
         var purchase = await BuyGoldAsync("m010-drill-gold-916", 30m, 916_000, 3, 300_000, September(3));
         await BuyGoldAsync("m010-drill-gold-995", 20m, 995_000, 2, 200_000, September(4));
         await SellAndReverseGoldAsync(purchase.AssetLotId);

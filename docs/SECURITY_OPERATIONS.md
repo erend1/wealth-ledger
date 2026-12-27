@@ -280,9 +280,10 @@ Only a `Ready` process maps the market observation and dated valuation routes.
 ### M011 recovery evidence
 
 A process test starts from a synthetic database at migration 010 that holds
-cash, foreign cash, fund, equity and gold positions, a reversed sale and a
-reconciled statement with a retained file. It uses the real operations program
-and host throughout:
+cash, foreign cash, fund, equity and gold positions, a purchase commission, a
+reversed sale and a reconciled statement with a retained file. The test first
+checks that no table is empty. It uses the real operations program and host
+throughout:
 
 1. `database migrate` creates one pre-migration package first. The package
    verifies as `MigrationRequired`, and its staged copy holds the original rows
@@ -296,9 +297,9 @@ and host throughout:
    still refused.
 
 Every row outside the market tables and the migration history, including
-posted, lot, evidence, reconciliation and receipt rows, is equal before the
-migration, after it, after the observations and after the restore. The restored
-copy still refuses to update an observation or a posted entry. Neither
+posted, cost, lot, evidence, reconciliation and receipt rows, is equal before
+the migration, after it, after the observations and after the restore. The
+restored copy still refuses to update an observation or a posted entry. Neither
 program's output holds household text, sources, reasons, retry keys, the
 checked quotes and amounts, or SQL, and the host prints no path under the test
 root. The operations commands print the database and package paths by design.

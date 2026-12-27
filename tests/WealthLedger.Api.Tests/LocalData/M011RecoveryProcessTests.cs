@@ -44,9 +44,9 @@ public sealed class M011RecoveryProcessTests : IDisposable
     {
         var database = await M010DrillDatabase.CreateAsync(_databasePath, _backupDirectory);
         var facts = await M010DrillDatabase.ReadRowsAsync(_databasePath, marketRegion: false);
-        Assert.All(
-            M010DrillDatabase.PopulatedTables,
-            table => Assert.False(string.IsNullOrEmpty(facts[table]), table));
+
+        // An empty table would make its later comparisons prove nothing.
+        Assert.Empty(facts.Where(table => table.Value.Length == 0).Select(table => table.Key));
 
         await MigrateAsync(facts);
 
