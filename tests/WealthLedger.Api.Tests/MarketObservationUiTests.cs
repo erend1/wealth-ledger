@@ -457,6 +457,11 @@ public sealed partial class MarketObservationUiTests
         var form = await Ui.GetAsync(client, $"{next}&series={series}");
         Assert.Contains("2. adım henüz kaydedilmedi", form.Html);
 
+        // The withdrawn date is shown, and today is not offered as the new one.
+        Assert.Contains("Döviz kuru · Synthetic Dollar · 18.09.2026", form.Html);
+        Assert.Matches("<input id=\"Input_EffectiveDate\"[^>]*>", form.Raw);
+        Assert.DoesNotMatch("<input id=\"Input_EffectiveDate\"[^>]*value=\"[^\"]+\"", form.Raw);
+
         // A failed second step still says that the withdrawal is recorded.
         var failed = await Ui.RefuseAsync(
             client,

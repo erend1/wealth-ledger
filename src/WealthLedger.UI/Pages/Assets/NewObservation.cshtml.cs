@@ -151,7 +151,13 @@ public sealed class NewObservationModel : MarketObservationPageModel
             return Page();
         }
 
-        Input.EffectiveDate ??= Today;
+        // A correction usually keeps the old date or needs another past one,
+        // so today is not offered where it could be confirmed by accident.
+        if (Correction is null)
+        {
+            Input.EffectiveDate ??= Today;
+        }
+
         Input.IdempotencyKey = Guid.NewGuid().ToString("D");
 
         return Page();

@@ -708,7 +708,8 @@ offers the old source again but not the old price.
 **Wrong series or date.** A revision cannot move a record to another series or
 date, so this correction is two separate steps: withdraw the wrong record, then
 record the right one. The page shows both records and what each step did, and
-says plainly when the second step is not recorded yet.
+says plainly when the second step is not recorded yet. The second step leaves
+the date blank instead of offering today.
 
 **Dated valuation** asks for a date and optionally one portfolio. The first
 visit derives nothing. Every value is derived on request and stored nowhere.
