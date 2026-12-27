@@ -10,7 +10,7 @@ using WealthLedger.Api.Contracts;
 namespace WealthLedger.UI.BrowserTests;
 
 [Collection(ChromiumCollection.Name)]
-public sealed class CriticalJourneysTests
+public sealed partial class CriticalJourneysTests
 {
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(60);
 
@@ -51,7 +51,8 @@ public sealed class CriticalJourneysTests
                 ViewportHeight: 844,
                 ExerciseFundLifecycle: true,
                 ExercisePhysicalGoldLifecycle: true,
-                ExerciseM010Workflows: true));
+                ExerciseM010Workflows: true,
+                ExerciseMarketReference: true));
 
     [Fact]
     public Task FirstRunAndLedgerNavigation_WorkByKeyboardWithValidationFocus()
@@ -62,7 +63,8 @@ public sealed class CriticalJourneysTests
                 EmulateAccessibilityPreferences: false,
                 ExerciseOpeningCutover: false,
                 ViewportWidth: 1280,
-                ViewportHeight: 800));
+                ViewportHeight: 800,
+                ExerciseMarketReference: true));
 
     private static async Task RunJourneyAsync(JourneyOptions options)
     {
@@ -141,7 +143,11 @@ public sealed class CriticalJourneysTests
                 options);
 
             Assert.Empty(networkGuard.ExternalRequests);
-            Assert.Empty(consoleErrors);
+            // Chromium reports a refused form as a failed resource. The M011
+            // legs submit exactly one.
+            Assert.Equal(
+                options.ExerciseMarketReference ? [RefusedSubmission] : [],
+                consoleErrors);
             Assert.Empty(requestFailures);
             Assert.True(File.Exists(workspace.DatabasePath));
             Assert.True(Directory.Exists(workspace.BackupDirectory));
@@ -175,6 +181,13 @@ public sealed class CriticalJourneysTests
             Assert.DoesNotContain(EvidenceReference, hostOutput);
             Assert.DoesNotContain(EvidenceFileName, hostOutput);
             Assert.DoesNotContain(ExceptionExplanation, hostOutput);
+            Assert.DoesNotContain(QuoteSourceCode, hostOutput);
+            Assert.DoesNotContain(QuoteSourceLabel, hostOutput);
+            Assert.DoesNotContain(QuoteSourceReference, hostOutput);
+            Assert.DoesNotContain(QuoteReason, hostOutput);
+            Assert.DoesNotContain("41,2573", hostOutput);
+            Assert.DoesNotContain("4125730000", hostOutput);
+            Assert.DoesNotContain("27647338", hostOutput);
             Assert.DoesNotContain(
                 Convert.ToHexString(SHA256.HashData(EvidencePdf)),
                 hostOutput,
@@ -445,6 +458,21 @@ public sealed class CriticalJourneysTests
                 page,
                 workspace,
                 baseAddress);
+        }
+
+        if (options.ExerciseMarketReference)
+        {
+            if (options.KeyboardOnly)
+            {
+                await RunMarketReferenceByKeyboardAsync(page, baseAddress);
+            }
+            else
+            {
+                baseAddress = await RunMarketReferenceAsync(
+                    page,
+                    workspace,
+                    baseAddress);
+            }
         }
 
         await GoToAsync(page, baseAddress, "/record");
@@ -2508,5 +2536,6 @@ public sealed class CriticalJourneysTests
         int ViewportHeight,
         bool ExerciseFundLifecycle = false,
         bool ExercisePhysicalGoldLifecycle = false,
-        bool ExerciseM010Workflows = false);
+        bool ExerciseM010Workflows = false,
+        bool ExerciseMarketReference = false);
 }
