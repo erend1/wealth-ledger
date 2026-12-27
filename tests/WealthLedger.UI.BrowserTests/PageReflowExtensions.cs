@@ -5,6 +5,12 @@ namespace WealthLedger.UI.BrowserTests;
 internal static class PageReflowExtensions
 {
     /// <summary>
+    /// The supported widths that docs/UX_MVP.md names: a desktop and a phone
+    /// viewport, and the half of each that 200% browser zoom leaves.
+    /// </summary>
+    private static readonly int[] SupportedWidths = [1280, 640, 390, 195];
+
+    /// <summary>
     /// Opens every closed details element, measures the document, and closes
     /// them again before anything else can run or be painted.
     /// </summary>
@@ -64,8 +70,8 @@ internal static class PageReflowExtensions
         """;
 
     /// <summary>
-    /// Asserts that the loaded page fits its viewport and half of that width,
-    /// with every details element open, and restores the viewport.
+    /// Asserts that the loaded page fits every supported width with every
+    /// details element open, and restores the viewport.
     /// </summary>
     /// <remarks>
     /// Call this once the target document is visible, as for
@@ -82,13 +88,11 @@ internal static class PageReflowExtensions
         Assert.NotNull(viewport);
         await page.WaitForLoadedDocumentAsync(timeout);
 
-        await AssertFitsWidthAsync(page, viewport.Width);
-
-        var halfWidth = viewport.Width / 2;
-        await page.SetViewportSizeAsync(
-            halfWidth,
-            Math.Max(420, viewport.Height / 2));
-        await AssertFitsWidthAsync(page, halfWidth);
+        foreach (var width in SupportedWidths)
+        {
+            await page.SetViewportSizeAsync(width, viewport.Height);
+            await AssertFitsWidthAsync(page, width);
+        }
 
         await page.SetViewportSizeAsync(viewport.Width, viewport.Height);
     }
