@@ -403,19 +403,25 @@ result must be retrieved by its retry identity.
 - The implemented setup and shell have semantic landmarks, one clear heading,
   a first-focusable skip link, programmatic labels/help, linked validation
   summaries, visible keyboard focus, logical navigation, and text-based status.
-- Layouts reflow at narrow and desktop widths and at a 200%-equivalent effective
-  viewport. CSS respects reduced-motion and forced-color preferences.
+- Layouts reflow without horizontal page scrolling. The supported widths are
+  1280 and 390 CSS pixels, and 640 and 195: half of each, the width left at 200%
+  browser zoom. The browser journeys fail when a page they visit is wider than
+  its viewport, with every collapsed detail open. All of those pages are measured
+  at 390 and 195; first run, Today, the Record page, the Ledger, one transaction
+  and Settings also at 1280 and 640. The primary navigation and wide tables may
+  scroll inside their own containers.
+- CSS respects reduced-motion and forced-color preferences.
 - Critical first-run, Ledger navigation, opening, Fund, and physical-gold
   review/post/receipt/reversal paths pass in real Chromium with JavaScript
   disabled and with keyboard-only operation. They include linked financial
-  validation, double-submit/retry, restart readback, narrow and
-  200%-equivalent reflow, reduced motion, and forced colors.
+  validation, double-submit/retry, restart readback, reflow at 390 and 195 CSS
+  pixels, reduced motion, and forced colors.
 - The M010 Ledger search, Assets drilldown and Reconcile paths pass in real
-  Chromium with JavaScript disabled, at narrow and 200%-equivalent widths,
-  with reduced motion and forced colors, and read back after a restart. The
-  search, the Assets filter and drilldown links, one observation and the
-  documented exception are operated by keyboard; the other steps use the
-  pointer. Their validation and retry behavior is covered by host tests.
+  Chromium with JavaScript disabled, at 390 and 195 CSS pixels, with reduced
+  motion and forced colors, and read back after a restart. The search, the
+  Assets filter and drilldown links, one observation and the documented
+  exception are operated by keyboard; the other steps use the pointer. Their
+  validation and retry behavior is covered by host tests.
 - These focused checks do not claim general WCAG conformance or replace
   assistive-technology review.
 - Confirmation text and errors use plain, sanitized language.
@@ -625,8 +631,8 @@ list shows its stored counts; only its own page re-derives staleness.
 
 **Browser and recovery coverage.** One real-Chromium journey runs these pages
 over the opening, Fund and physical-gold history of the earlier journey legs,
-with JavaScript disabled, at a narrow viewport and its 200%-equivalent reflow,
-with reduced motion and forced colors:
+with JavaScript disabled, at 390 and 195 CSS pixels, with reduced motion and
+forced colors:
 
 - a Ledger search that combines asset, account and reference filters;
 - Assets filtered to one account, and a position followed to its Ledger
