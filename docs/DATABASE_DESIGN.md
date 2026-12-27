@@ -652,6 +652,16 @@ first.
 The migration adds no realized-cost, remaining-quantity, current-position,
 valuation or market-data table. Down removes only the trigger it created.
 
+The posting store rechecks the reviewed plan and the negative-cash note inside
+the write transaction, before it writes the trade or its receipt. A same-key
+winner that committed after the retry's first receipt lookup may already have
+used those lots or that cash, so the store looks the receipt up again in the
+same transaction before it refuses. An equivalent retry returns the winner's
+result, the same key with other content is an idempotency conflict, and a
+different key is still refused. Physical-gold purchases, sales and transfers
+follow the same rule. Real-SQLite tests force the order for each command and
+refusal.
+
 ## Physical-gold lifecycle guards (migration 008)
 
 `008_PhysicalGoldLifecycle` preflights existing PhysicalGold allocations before
