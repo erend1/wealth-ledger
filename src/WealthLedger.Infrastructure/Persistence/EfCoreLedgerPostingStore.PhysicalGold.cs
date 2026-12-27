@@ -160,18 +160,11 @@ public sealed partial class EfCoreLedgerPostingStore
                 await _dbContext.Database.BeginTransactionAsync(
                     cancellationToken);
 
-            if (recheckPlanAsync is not null)
-            {
-                var planStatus = await recheckPlanAsync(cancellationToken);
-                if (planStatus != PhysicalGoldCommitStatus.Committed)
-                {
-                    await databaseTransaction.RollbackAsync(cancellationToken);
-                    _dbContext.ChangeTracker.Clear();
-                    return new PhysicalGoldCommitResult(planStatus, null);
-                }
-            }
-
-            if (!hasExplanatoryNote
+            var checkedStatus = recheckPlanAsync is null
+                ? PhysicalGoldCommitStatus.Committed
+                : await recheckPlanAsync(cancellationToken);
+            if (checkedStatus == PhysicalGoldCommitStatus.Committed
+                && !hasExplanatoryNote
                 && cashPortfolioId is Guid portfolioId
                 && cashAccountId is Guid accountId
                 && cashAssetId is Guid assetId
@@ -183,11 +176,26 @@ public sealed partial class EfCoreLedgerPostingStore
                     transaction,
                     cancellationToken))
             {
+                checkedStatus =
+                    PhysicalGoldCommitStatus.NegativeCashNoteRequired;
+            }
+
+            if (checkedStatus != PhysicalGoldCommitStatus.Committed)
+            {
+                // A writer with the same key may have committed after the
+                // caller's own receipt lookup and used this custody or cash.
+                // Its receipt is then returned instead of the refusal, and the
+                // caller tells a replay from a key reused for other content.
+                // The write lock is held, so the answer cannot change here.
+                var recorded = await FindReceiptAsync(
+                    receipt.Scope, cancellationToken);
                 await databaseTransaction.RollbackAsync(cancellationToken);
                 _dbContext.ChangeTracker.Clear();
-                return new PhysicalGoldCommitResult(
-                    PhysicalGoldCommitStatus.NegativeCashNoteRequired,
-                    null);
+                return recorded is null
+                    ? new PhysicalGoldCommitResult(checkedStatus, null)
+                    : new PhysicalGoldCommitResult(
+                        PhysicalGoldCommitStatus.AlreadyRecorded,
+                        recorded);
             }
 
             AddGraph(graph);

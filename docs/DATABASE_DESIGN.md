@@ -501,6 +501,12 @@ neutralizes its original for those predicates. Stable SQLite abort codes allow
 Infrastructure to distinguish an existing opening, prior effective history,
 and a malformed opening without exposing SQL or stored values.
 
+An equivalent same-key retry returns the winner's result whether the winner
+commits before or after the retry reads the scope's history. The receipt insert
+precedes the Posted transition, so a later collision resolves to the winner's
+receipt; for an earlier commit, the Application looks the receipt up again
+before it refuses the scope as already opened. A different key is still refused.
+
 The transaction, entry, all new lots/details/allocations, command receipt, and
 final Posted transition share one explicit SQLite transaction. Direct-SQL,
 independent-connection race, rollback, up/down, and older-schema migration tests
@@ -651,6 +657,16 @@ first.
 
 The migration adds no realized-cost, remaining-quantity, current-position,
 valuation or market-data table. Down removes only the trigger it created.
+
+The posting store rechecks the reviewed plan and the negative-cash note inside
+the write transaction, before it writes the trade or its receipt. A same-key
+winner that committed after the retry's first receipt lookup may already have
+used those lots or that cash, so the store looks the receipt up again in the
+same transaction before it refuses. An equivalent retry returns the winner's
+result, the same key with other content is an idempotency conflict, and a
+different key is still refused. Physical-gold purchases, sales and transfers
+follow the same rule. Real-SQLite tests force the order for each command and
+refusal.
 
 ## Physical-gold lifecycle guards (migration 008)
 
