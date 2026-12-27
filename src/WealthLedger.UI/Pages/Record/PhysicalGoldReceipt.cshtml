@@ -86,23 +86,25 @@
         <section class="panel flow" aria-labelledby="gold-receipt-movements-heading">
             <h2 id="gold-receipt-movements-heading">@Text["GoldReceipt_MovementsTitle"]</h2>
             <p class="help">@Text["GoldReceipt_MovementsExplanation"]</p>
-            <table class="data-table">
-                <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_Scope"]</th><th scope="col">@Text["GoldReceipt_GrossDelta"]</th><th scope="col">@Text["GoldReceipt_PieceDelta"]</th><th scope="col">@Text["Gold_FinenessLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th><th scope="col">@Text["Gold_CostKnowledgeLabel"]</th></tr></thead>
-                <tbody>
-                @foreach (var allocation in facts.Allocations)
-                {
-                    <tr>
-                        <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@allocation.AssetLotId.ToString("D")</code></td>
-                        <td data-label="@Text["GoldReceipt_Scope"]">@allocation.PortfolioName / @allocation.AccountName<details><summary>@Text["GoldReceipt_TechnicalIds"]</summary><code class="technical-id">@allocation.PortfolioId.ToString("D")</code><br /><code class="technical-id">@allocation.AccountId.ToString("D")</code></details></td>
-                        <td data-label="@Text["GoldReceipt_GrossDelta"]">@Model.PresentGross(allocation.GrossWeightDeltaRawE8, signed: true).Text</td>
-                        <td data-label="@Text["GoldReceipt_PieceDelta"]">@(allocation.PieceDelta > 0 ? "+" : string.Empty)@allocation.PieceDelta</td>
-                        <td data-label="@Text["Gold_FinenessLabel"]">@Model.PresentFineness(allocation.FinenessPpm)</td>
-                        <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(allocation.FineWeightDeltaGrams)</td>
-                        <td data-label="@Text["Gold_CostKnowledgeLabel"]"><code>@Model.CostStatusCode(allocation.CostStatus)</code></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_Scope"]</th><th scope="col">@Text["GoldReceipt_GrossDelta"]</th><th scope="col">@Text["GoldReceipt_PieceDelta"]</th><th scope="col">@Text["Gold_FinenessLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th><th scope="col">@Text["Gold_CostKnowledgeLabel"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var allocation in facts.Allocations)
+                    {
+                        <tr>
+                            <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@allocation.AssetLotId.ToString("D")</code></td>
+                            <td data-label="@Text["GoldReceipt_Scope"]">@allocation.PortfolioName / @allocation.AccountName<details><summary>@Text["GoldReceipt_TechnicalIds"]</summary><code class="technical-id">@allocation.PortfolioId.ToString("D")</code><br /><code class="technical-id">@allocation.AccountId.ToString("D")</code></details></td>
+                            <td data-label="@Text["GoldReceipt_GrossDelta"]">@Model.PresentGross(allocation.GrossWeightDeltaRawE8, signed: true).Text</td>
+                            <td data-label="@Text["GoldReceipt_PieceDelta"]">@(allocation.PieceDelta > 0 ? "+" : string.Empty)@allocation.PieceDelta</td>
+                            <td data-label="@Text["Gold_FinenessLabel"]">@Model.PresentFineness(allocation.FinenessPpm)</td>
+                            <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(allocation.FineWeightDeltaGrams)</td>
+                            <td data-label="@Text["Gold_CostKnowledgeLabel"]"><code>@Model.CostStatusCode(allocation.CostStatus)</code></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         @if (facts.Allocations.Any(x => x.Hallmark is not null || x.CertificateReference is not null || x.LotNote is not null))
@@ -128,19 +130,21 @@
         {
             <section class="panel flow" aria-labelledby="gold-receipt-costs-heading">
                 <h2 id="gold-receipt-costs-heading">@Text["Gold_CostsTitle"]</h2>
-                <table class="data-table">
-                    <thead><tr><th scope="col">@Text["Gold_CostTypeLabel"]</th><th scope="col">@Text["Gold_CostTreatmentLabel"]</th><th scope="col">@Text["Gold_CostAmountLabel"]</th></tr></thead>
-                    <tbody>
-                    @foreach (var cost in facts.Costs)
-                    {
-                        <tr>
-                            <td data-label="@Text["Gold_CostTypeLabel"]"><code>@PhysicalGoldCodes.ToCostTypeCode(cost.Type)</code></td>
-                            <td data-label="@Text["Gold_CostTreatmentLabel"]"><code>@PhysicalGoldCodes.ToTreatmentCode(cost.Treatment)</code></td>
-                            <td data-label="@Text["Gold_CostAmountLabel"]">@Model.PresentMoney(cost.Amount.MinorUnits, cost.Amount.Currency.Value).Text</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th scope="col">@Text["Gold_CostTypeLabel"]</th><th scope="col">@Text["Gold_CostTreatmentLabel"]</th><th scope="col">@Text["Gold_CostAmountLabel"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var cost in facts.Costs)
+                        {
+                            <tr>
+                                <td data-label="@Text["Gold_CostTypeLabel"]"><code>@PhysicalGoldCodes.ToCostTypeCode(cost.Type)</code></td>
+                                <td data-label="@Text["Gold_CostTreatmentLabel"]"><code>@PhysicalGoldCodes.ToTreatmentCode(cost.Treatment)</code></td>
+                                <td data-label="@Text["Gold_CostAmountLabel"]">@Model.PresentMoney(cost.Amount.MinorUnits, cost.Amount.Currency.Value).Text</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
             </section>
         }
 
@@ -198,21 +202,23 @@
             }
             else
             {
-                <table class="data-table">
-                    <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_Scope"]</th><th scope="col">@Text["Gold_GrossWeightLabel"]</th><th scope="col">@Text["Gold_PieceCountLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th></tr></thead>
-                    <tbody>
-                    @foreach (var position in verification.CurrentCustody)
-                    {
-                        <tr>
-                            <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@position.AssetLotId.ToString("D")</code></td>
-                            <td data-label="@Text["GoldReceipt_Scope"]">@position.PortfolioName / @position.AccountName<details><summary>@Text["GoldReceipt_TechnicalIds"]</summary><code class="technical-id">@position.PortfolioId.ToString("D")</code><br /><code class="technical-id">@position.AccountId.ToString("D")</code></details></td>
-                            <td data-label="@Text["Gold_GrossWeightLabel"]">@Model.PresentGross(position.GrossWeightRawE8).Text</td>
-                            <td data-label="@Text["Gold_PieceCountLabel"]">@position.PieceCount</td>
-                            <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(position.FineWeightGrams)</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["GoldReceipt_Scope"]</th><th scope="col">@Text["Gold_GrossWeightLabel"]</th><th scope="col">@Text["Gold_PieceCountLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var position in verification.CurrentCustody)
+                        {
+                            <tr>
+                                <td data-label="@Text["Gold_LotId"]" class="technical-id"><code>@position.AssetLotId.ToString("D")</code></td>
+                                <td data-label="@Text["GoldReceipt_Scope"]">@position.PortfolioName / @position.AccountName<details><summary>@Text["GoldReceipt_TechnicalIds"]</summary><code class="technical-id">@position.PortfolioId.ToString("D")</code><br /><code class="technical-id">@position.AccountId.ToString("D")</code></details></td>
+                                <td data-label="@Text["Gold_GrossWeightLabel"]">@Model.PresentGross(position.GrossWeightRawE8).Text</td>
+                                <td data-label="@Text["Gold_PieceCountLabel"]">@position.PieceCount</td>
+                                <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(position.FineWeightGrams)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
 

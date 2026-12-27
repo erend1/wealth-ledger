@@ -147,57 +147,59 @@
                     <h3>@Text["FundSale_PlanTitle"]</h3>
                     <p class="help">@Text["FundSale_PlanExplanation"]</p>
 
-                    <table class="data-table">
-                        <caption class="visually-hidden">@Text["FundSale_PlanTitle"]</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">@Text["FundSale_Plan_Order"]</th>
-                                <th scope="col">@Text["FundSale_Plan_AcquiredOn"]</th>
-                                <th scope="col">@Text["FundSale_Plan_Available"]</th>
-                                <th scope="col">@Text["FundSale_Plan_Consumed"]</th>
-                                <th scope="col">@Text["FundSale_Plan_CostStatus"]</th>
-                                <th scope="col">@Text["FundSale_Plan_LotCost"]</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (var index = 0; index < preview.Plan.Count; index++)
-                            {
-                                var line = preview.Plan[index];
-
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <caption class="visually-hidden">@Text["FundSale_PlanTitle"]</caption>
+                            <thead>
                                 <tr>
-                                    <td>@(index + 1)</td>
-                                    <td>
-                                        @if (line.AcquiredOn is DateOnly acquiredOn)
-                                        {
-                                            @Model.PresentDate(acquiredOn).Text
-                                        }
-                                        else
-                                        {
-                                            <span class="state-text state-text--unavailable">
-                                                @Text["State_Unknown"]
-                                            </span>
-                                        }
-                                    </td>
-                                    <td>@Model.PresentFundQuantity(line.AvailableQuantityRawE8).Text</td>
-                                    <td>@Model.PresentFundQuantity(line.ConsumedQuantityRawE8).Text</td>
-                                    <td><code>@Model.CostStatusCode(line.CostStatus)</code></td>
-                                    <td>
-                                        @if (line.LotCostMinorUnits is long cost
-                                             && line.LotCostCurrencyCode is string costCurrency)
-                                        {
-                                            @Model.PresentMoney(cost, costCurrency).Text
-                                        }
-                                        else
-                                        {
-                                            <span class="state-text state-text--unavailable">
-                                                @Text["State_Unknown"]
-                                            </span>
-                                        }
-                                    </td>
+                                    <th scope="col">@Text["FundSale_Plan_Order"]</th>
+                                    <th scope="col">@Text["FundSale_Plan_AcquiredOn"]</th>
+                                    <th scope="col">@Text["FundSale_Plan_Available"]</th>
+                                    <th scope="col">@Text["FundSale_Plan_Consumed"]</th>
+                                    <th scope="col">@Text["FundSale_Plan_CostStatus"]</th>
+                                    <th scope="col">@Text["FundSale_Plan_LotCost"]</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @for (var index = 0; index < preview.Plan.Count; index++)
+                                {
+                                    var line = preview.Plan[index];
+
+                                    <tr>
+                                        <td>@(index + 1)</td>
+                                        <td>
+                                            @if (line.AcquiredOn is DateOnly acquiredOn)
+                                            {
+                                                @Model.PresentDate(acquiredOn).Text
+                                            }
+                                            else
+                                            {
+                                                <span class="state-text state-text--unavailable">
+                                                    @Text["State_Unknown"]
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>@Model.PresentFundQuantity(line.AvailableQuantityRawE8).Text</td>
+                                        <td>@Model.PresentFundQuantity(line.ConsumedQuantityRawE8).Text</td>
+                                        <td><code>@Model.CostStatusCode(line.CostStatus)</code></td>
+                                        <td>
+                                            @if (line.LotCostMinorUnits is long cost
+                                                 && line.LotCostCurrencyCode is string costCurrency)
+                                            {
+                                                @Model.PresentMoney(cost, costCurrency).Text
+                                            }
+                                            else
+                                            {
+                                                <span class="state-text state-text--unavailable">
+                                                    @Text["State_Unknown"]
+                                                </span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
 
                     @* Realized cost, stated with its completeness and method. *@
                     <h3>@Text["FundSale_RealizedCostTitle"]</h3>
@@ -244,26 +246,28 @@
                     @if (preview.Costs.Count > 0)
                     {
                         <h3>@Text["Fund_Review_CostsTitle"]</h3>
-                        <table class="data-table">
-                            <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">@Text["Fund_CostTypeLabel"]</th>
-                                    <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
-                                    <th scope="col">@Text["Fund_CostAmountLabel"]</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var cost in preview.Costs)
-                                {
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <caption class="visually-hidden">@Text["Fund_Review_CostsTitle"]</caption>
+                                <thead>
                                     <tr>
-                                        <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
-                                        <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
-                                        <td>@Model.PresentMoney(cost.Amount.MinorUnits, currency).Text</td>
+                                        <th scope="col">@Text["Fund_CostTypeLabel"]</th>
+                                        <th scope="col">@Text["Fund_CostTreatmentLabel"]</th>
+                                        <th scope="col">@Text["Fund_CostAmountLabel"]</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cost in preview.Costs)
+                                    {
+                                        <tr>
+                                            <td><code>@FundTradeCodes.ToCostTypeCode(cost.Type)</code></td>
+                                            <td><code>@FundTradeCodes.ToTreatmentCode(cost.Treatment)</code></td>
+                                            <td>@Model.PresentMoney(cost.Amount.MinorUnits, currency).Text</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
 
                     @if (preview.WarningCodes.Count > 0)

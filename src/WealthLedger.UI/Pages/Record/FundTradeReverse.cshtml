@@ -97,29 +97,31 @@
 
             @if (Model.Preview.CanReverse)
             {
-                <table class="data-table">
-                    <caption class="visually-hidden">@Text["FundReverse_EffectsTitle"]</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">@Text["Detail_EntrySequenceLabel"]</th>
-                            <th scope="col">@Text["FundReverse_EntryRole"]</th>
-                            <th scope="col">@Text["FundReverse_EntryEffect"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var entry in Model.Preview.InverseEntries
-                            .OrderBy(item => item.Sequence))
-                        {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <caption class="visually-hidden">@Text["FundReverse_EffectsTitle"]</caption>
+                        <thead>
                             <tr>
-                                <td>@entry.Sequence</td>
-                                <td><code>@entry.Role</code></td>
-                                <td aria-label="@Model.PresentEntry(entry).AssistiveText">
-                                    @Model.PresentEntry(entry).Text
-                                </td>
+                                <th scope="col">@Text["Detail_EntrySequenceLabel"]</th>
+                                <th scope="col">@Text["FundReverse_EntryRole"]</th>
+                                <th scope="col">@Text["FundReverse_EntryEffect"]</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in Model.Preview.InverseEntries
+                                .OrderBy(item => item.Sequence))
+                            {
+                                <tr>
+                                    <td>@entry.Sequence</td>
+                                    <td><code>@entry.Role</code></td>
+                                    <td aria-label="@Model.PresentEntry(entry).AssistiveText">
+                                        @Model.PresentEntry(entry).Text
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
 
                 @if (Model.Preview.InverseLotAllocations.Count > 0)
                 {

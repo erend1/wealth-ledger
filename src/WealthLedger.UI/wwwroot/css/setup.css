@@ -91,8 +91,14 @@ a {
     text-transform: uppercase;
 }
 
+/*
+ * A long word or code breaks only where it would otherwise leave its box. This
+ * does not lower a minimum width, so the grids below also let their tracks
+ * shrink with minmax(0, 1fr).
+ */
 .page-shell {
     padding-block: clamp(2rem, 6vw, 4.5rem);
+    overflow-wrap: break-word;
 }
 
 .site-footer {
@@ -210,6 +216,7 @@ code,
 
 .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 0.35rem;
 }
@@ -241,7 +248,7 @@ textarea {
 
 .check-field {
     display: grid;
-    grid-template-columns: 1.75rem 1fr;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
     align-items: center;
     gap: 0.7rem;
 }
@@ -252,10 +259,12 @@ textarea {
     margin: 0;
 }
 
+/* A flex label holds its text in an item that otherwise never shrinks. */
 .check-field label {
     display: flex;
     min-height: 2.75rem;
     align-items: center;
+    overflow-wrap: anywhere;
 }
 
 .button {
