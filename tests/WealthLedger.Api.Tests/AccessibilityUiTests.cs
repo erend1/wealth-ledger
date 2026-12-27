@@ -248,6 +248,69 @@ public sealed partial class AccessibilityUiTests
         }
     }
 
+    [Fact]
+    public async Task M011Pages_HaveLandmarksOneHeadingAndLabelledControls()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = CreateClient(factory);
+        await M010UiTestData.SeedAsync(factory, client);
+        var fund = M011UiTestData.FundNav(factory);
+        var current = await M011UiTestData.RecordAsync(client, fund, "210");
+        var withdrawn = await M011UiTestData.WithdrawAsync(
+            client,
+            await M011UiTestData.RecordAsync(client, M011UiTestData.Gold, "5000"));
+
+        foreach (var path in new[]
+                 {
+                     "/assets/observations",
+                     M011UiTestData.History(fund),
+                     M011UiTestData.New,
+                     $"{M011UiTestData.New}?series={fund}",
+                     $"{M011UiTestData.New}?series={M011UiTestData.Gold}",
+                     current,
+                     withdrawn,
+                     "/assets/valuation",
+                     "/assets/valuation?asOf=2026-09-18"
+                 })
+        {
+            await AssertAccessibleDocumentAsync(client, path);
+            await AssertFormControlsAsync(client, path);
+        }
+
+        // A repeated id would send a label or an error link to the other form.
+        var page = await M011UiTestData.GetAsync(client, current);
+        var ids = IdPattern().Matches(page.Raw).Select(match => match.Groups[1].Value).ToArray();
+        Assert.Equal(ids.Distinct(StringComparer.Ordinal), ids);
+    }
+
+    [Fact]
+    public async Task M011InvalidForms_FocusASummaryThatLinksToEveryInvalidControl()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = CreateClient(factory);
+        var form = await M011UiTestData.GetAsync(
+            client,
+            $"{M011UiTestData.New}?series={M011UiTestData.Gold}");
+        var fields = M011UiTestData.RecordFields(form, "0");
+        fields["Input.EffectiveDate"] = string.Empty;
+        fields["Input.SourceCode"] = string.Empty;
+        fields["Input.SourceLabel"] = string.Empty;
+
+        var page = await M011UiTestData.RefuseAsync(
+            client,
+            M011UiTestData.New,
+            fields,
+            HttpStatusCode.UnprocessableEntity);
+
+        Assert.Matches(FocusableValidationSummaryPattern(), page.Raw);
+
+        foreach (var field in new[] { "EffectiveDate", "Bid", "Ask", "SourceCode", "SourceLabel" })
+        {
+            Assert.Contains($"href=\"#Input_{field}\"", page.Raw, StringComparison.Ordinal);
+            Assert.Contains($"id=\"Input_{field}\"", page.Raw, StringComparison.Ordinal);
+        }
+    }
+
     private static async Task AssertModePageAsync(
         ApiTestStartupMode mode,
         string path)
@@ -371,6 +434,9 @@ public sealed partial class AccessibilityUiTests
         RegexOptions.IgnoreCase | RegexOptions.Singleline
         | RegexOptions.CultureInvariant)]
     private static partial Regex BodyPattern();
+
+    [GeneratedRegex("\\sid=\"([^\"]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex IdPattern();
 
     [GeneratedRegex(
         "<h1\\b",

@@ -22,6 +22,11 @@ public sealed record ScopeChoices(
     IReadOnlyList<AssetNavigationItem> Assets,
     bool IsTruncated = false)
 {
+    /// <summary>
+    /// Loaded only for the pages that name a currency.
+    /// </summary>
+    public IReadOnlyList<CurrencyNavigationItem> Currencies { get; init; } = [];
+
     public AssetNavigationItem? FindAsset(Guid assetId)
         => Assets.SingleOrDefault(asset => asset.AssetId == assetId);
 }
@@ -56,12 +61,14 @@ public sealed class ScopeChoiceLoader
     private readonly ListAccountsUseCase _listAccounts;
     private readonly ListInstitutionsUseCase _listInstitutions;
     private readonly ListAssetsUseCase _listAssets;
+    private readonly ListCurrenciesUseCase _listCurrencies;
 
     public ScopeChoiceLoader(
         ListPortfoliosUseCase listPortfolios,
         ListAccountsUseCase listAccounts,
         ListInstitutionsUseCase listInstitutions,
-        ListAssetsUseCase listAssets)
+        ListAssetsUseCase listAssets,
+        ListCurrenciesUseCase listCurrencies)
     {
         _listPortfolios = listPortfolios
             ?? throw new ArgumentNullException(nameof(listPortfolios));
@@ -71,6 +78,8 @@ public sealed class ScopeChoiceLoader
             ?? throw new ArgumentNullException(nameof(listInstitutions));
         _listAssets = listAssets
             ?? throw new ArgumentNullException(nameof(listAssets));
+        _listCurrencies = listCurrencies
+            ?? throw new ArgumentNullException(nameof(listCurrencies));
     }
 
     internal async Task<ScopeChoices> LoadAsync(
@@ -109,6 +118,64 @@ public sealed class ScopeChoiceLoader
             || accounts.NextCursor is not null
             || institutions.NextCursor is not null
             || assets.NextCursor is not null);
+    }
+
+    /// <summary>
+    /// Adds the currencies, which most pages neither offer nor should report
+    /// as truncated.
+    /// </summary>
+    internal async Task<ScopeChoices> LoadWithCurrenciesAsync(
+        Guid householdId,
+        CancellationToken cancellationToken)
+    {
+        var choices = await LoadAsync(householdId, cancellationToken);
+        var currencies = await _listCurrencies.ExecuteAsync(
+            new ListCurrenciesQuery(ChoicePageSize),
+            cancellationToken);
+
+        return choices with
+        {
+            Currencies = currencies.Items,
+            IsTruncated = choices.IsTruncated
+                          || currencies.NextCursor is not null
+        };
+    }
+
+    /// <summary>
+    /// Finds one asset, also when it lies beyond the bounded choice list.
+    /// </summary>
+    internal async Task<AssetNavigationItem?> FindAssetAsync(
+        ScopeChoices choices,
+        Guid assetId,
+        CancellationToken cancellationToken)
+    {
+        if (choices.FindAsset(assetId) is { } listed)
+        {
+            return listed;
+        }
+
+        string? cursor = null;
+
+        do
+        {
+            var page = await _listAssets.ExecuteAsync(
+                new ListAssetsQuery(
+                    ChoicePageSize,
+                    cursor,
+                    IncludeInactive: true),
+                cancellationToken);
+
+            if (page.Items.SingleOrDefault(item => item.AssetId == assetId)
+                is { } found)
+            {
+                return found;
+            }
+
+            cursor = page.NextCursor;
+        }
+        while (cursor is not null);
+
+        return null;
     }
 
     internal static IReadOnlyList<ScopeOption> PortfolioOptions(

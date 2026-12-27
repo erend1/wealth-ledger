@@ -460,6 +460,44 @@ public sealed class ValuePresenter
             StableCodeFamily.ReconciliationResolutionState,
             StableCodes.ToCode(value));
 
+    public DisplayValue StableCode(Domain.MarketReference.MarketSeriesKind value)
+        => StableCode(
+            StableCodeFamily.MarketSeriesKind,
+            StableCodes.ToCode(value));
+
+    public DisplayValue StableCode(Domain.MarketReference.MarketQuoteUnit value)
+        => StableCode(
+            StableCodeFamily.MarketQuoteUnit,
+            StableCodes.ToCode(value));
+
+    public DisplayValue StableCode(Domain.MarketReference.MarketRevisionKind value)
+        => StableCode(
+            StableCodeFamily.MarketRevisionKind,
+            StableCodes.ToCode(value));
+
+    public DisplayValue StableCode(Domain.MarketReference.MarketCaptureMethod value)
+        => StableCode(
+            StableCodeFamily.MarketCaptureMethod,
+            StableCodes.ToCode(value));
+
+    public DisplayValue StableCode(Application.Valuation.ValuationCompleteness value)
+        => StableCode(
+            StableCodeFamily.ValuationCompleteness,
+            StableCodes.ToCode(value));
+
+    public DisplayValue StableCode(Application.Valuation.ObservationFreshness value)
+        => StableCode(
+            StableCodeFamily.ObservationFreshness,
+            StableCodes.ToCode(value));
+
+    /// <summary>Describes one of the Application's valuation issue codes.</summary>
+    public DisplayValue ValuationIssue(string code)
+        => StableCode(StableCodeFamily.ValuationIssue, code);
+
+    /// <summary>Describes one of the Application's valuation warning codes.</summary>
+    public DisplayValue ValuationWarning(string code)
+        => StableCode(StableCodeFamily.ValuationWarning, code);
+
     private string FormatAge(string resourceKey, long value)
         => string.Format(
             Culture,

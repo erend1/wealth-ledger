@@ -1,0 +1,103 @@
+@using WealthLedger.Domain.MarketReference
+@model WealthLedger.UI.Pages.Assets.QuoteFields
+@inject UiText Text
+@{
+    var prefix = Model.Prefix;
+    var form = Model.Form;
+    string Labelled(string key) => string.Format(Text[key], Model.QuoteBasis);
+}
+<div class="form-grid">
+    @if (Model.Kind == MarketSeriesKind.PhysicalGoldBidAsk)
+    {
+        <div class="field">
+            <label for="@(prefix)_Bid">@Labelled("MarketObservation_BidLabel")</label>
+            <input id="@(prefix)_Bid"
+                   name="@(prefix).Bid"
+                   type="text"
+                   inputmode="decimal"
+                   autocomplete="off"
+                   required
+                   aria-describedby="@(prefix)_Bid-help @(prefix)_Quote-help"
+                   value="@form.Bid" />
+            <p class="help" id="@(prefix)_Bid-help">@Text["MarketObservation_BidHelp"]</p>
+        </div>
+        <div class="field">
+            <label for="@(prefix)_Ask">@Labelled("MarketObservation_AskLabel")</label>
+            <input id="@(prefix)_Ask"
+                   name="@(prefix).Ask"
+                   type="text"
+                   inputmode="decimal"
+                   autocomplete="off"
+                   required
+                   aria-describedby="@(prefix)_Ask-help @(prefix)_Quote-help"
+                   value="@form.Ask" />
+            <p class="help" id="@(prefix)_Ask-help">@Text["MarketObservation_AskHelp"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="field">
+            <label for="@(prefix)_Price">
+                @Labelled(Model.Kind == MarketSeriesKind.FxRate ? "MarketObservation_RateLabel" : "MarketObservation_PriceLabel")
+            </label>
+            <input id="@(prefix)_Price"
+                   name="@(prefix).Price"
+                   type="text"
+                   inputmode="decimal"
+                   autocomplete="off"
+                   required
+                   aria-describedby="@(prefix)_Quote-help"
+                   value="@form.Price" />
+        </div>
+    }
+</div>
+<p class="help" id="@(prefix)_Quote-help">@Text["MarketObservation_PriceHelp"]</p>
+<div class="form-grid">
+    <div class="field">
+        <label for="@(prefix)_SourceCode">@Text["MarketObservation_SourceCodeLabel"]</label>
+        <input id="@(prefix)_SourceCode"
+               name="@(prefix).SourceCode"
+               type="text"
+               autocomplete="off"
+               autocapitalize="characters"
+               spellcheck="false"
+               required
+               maxlength="@MarketQuoteSource.MaximumCodeLength"
+               aria-describedby="@(prefix)_SourceCode-help"
+               value="@form.SourceCode" />
+        <p class="help" id="@(prefix)_SourceCode-help">@Text["MarketObservation_SourceCodeHelp"]</p>
+    </div>
+    <div class="field">
+        <label for="@(prefix)_SourceLabel">@Text["MarketObservation_SourceLabelLabel"]</label>
+        <input id="@(prefix)_SourceLabel"
+               name="@(prefix).SourceLabel"
+               type="text"
+               autocomplete="off"
+               required
+               maxlength="@MarketQuoteSource.MaximumLabelLength"
+               aria-describedby="@(prefix)_SourceLabel-help"
+               value="@form.SourceLabel" />
+        <p class="help" id="@(prefix)_SourceLabel-help">@Text["MarketObservation_SourceLabelHelp"]</p>
+    </div>
+    <div class="field">
+        <label for="@(prefix)_SourceReference">@Text["MarketObservation_SourceReferenceLabel"]</label>
+        <input id="@(prefix)_SourceReference"
+               name="@(prefix).SourceReference"
+               type="text"
+               autocomplete="off"
+               maxlength="@MarketQuoteSource.MaximumReferenceLength"
+               aria-describedby="@(prefix)_SourceReference-help"
+               value="@form.SourceReference" />
+        <p class="help" id="@(prefix)_SourceReference-help">@Text["MarketObservation_SourceReferenceHelp"]</p>
+    </div>
+    <div class="field">
+        <label for="@(prefix)_SourceObservedAt">@Text["MarketObservation_SourceInstantLabel"]</label>
+        <input id="@(prefix)_SourceObservedAt"
+               name="@(prefix).SourceObservedAt"
+               type="datetime-local"
+               step="1"
+               aria-describedby="@(prefix)_SourceObservedAt-help"
+               value="@form.SourceObservedAt" />
+        <p class="help" id="@(prefix)_SourceObservedAt-help">@Text["MarketObservation_SourceInstantHelp"]</p>
+    </div>
+</div>

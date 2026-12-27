@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<ScopeChoiceLoader>();
         services.AddSingleton<RecentLedgerPresenter>();
         services.AddSingleton<Pages.Assets.InventoryPresenter>();
+        services.AddSingleton<Pages.Assets.MarketObservationPresenter>();
+        services.AddSingleton<Pages.Assets.ValuationPresenter>();
         services.AddSingleton<Pages.Reconcile.EvidencePresenter>();
         services.AddSingleton<Pages.Reconcile.ReconciliationPresenter>();
 

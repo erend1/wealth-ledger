@@ -29,6 +29,20 @@ internal sealed class LocalStartupPageAccessMiddleware
 
         LocalUiSecurityHeaders.Apply(context.Response.Headers);
 
+        if (access.NoStore)
+        {
+            // Applied as the response starts, so refusals and a response
+            // written after the exception handler clears it carry it too. It
+            // also replaces the weaker value that antiforgery writes.
+            context.Response.OnStarting(
+                static state =>
+                {
+                    ((HttpResponse)state).Headers.CacheControl = "no-store";
+                    return Task.CompletedTask;
+                },
+                context.Response);
+        }
+
         if (!access.Allows(startupContext.Mode))
         {
             context.Response.StatusCode =

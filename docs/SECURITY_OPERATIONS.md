@@ -230,8 +230,8 @@ M009 physical-gold piece guard still refuses throughout.
 ## M011 market observation storage boundary
 
 M011 adds manual market observations as Application use cases with SQLite
-storage. Ready-only loopback JSON routes (see "M011 HTTP boundary" below) expose
-them; no page does yet, and nothing contacts a market data provider.
+storage. Ready-only loopback JSON routes and pages (see "M011 HTTP boundary" and
+"M011 pages" below) expose them, and nothing contacts a market data provider.
 
 - Observations and their retry receipts live in the same SQLite file as the
   ledger, so the `.wlbackup` package carries them. A real-SQLite test proves
@@ -276,6 +276,21 @@ Only a `Ready` process maps the market observation and dated valuation routes.
   error lines for every route, because they repeat the raw exception, a stored
   value or the database path. Tests damage the database and prove that only the
   sanitized `FAILED` line remains.
+
+### M011 pages
+
+The observation and valuation pages run in the same `Ready` host and call the
+Application use cases directly, never the JSON routes.
+
+- Every response of these pages is `no-store`, including refusals and the 404
+  of another startup mode.
+- Every POST requires antiforgery and carries a page-issued retry key. Replacing
+  and withdrawing each have their own key.
+- URLs carry only identities, series codes, dates and cursors. Source text,
+  reasons and prices travel in the form body.
+- Source text is encoded wherever it is shown. Failures are sanitized messages
+  keyed by stable codes, and host tests check that page logs hold no source
+  text, reason or price.
 
 ## Remaining operational boundaries
 
