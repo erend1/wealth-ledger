@@ -188,7 +188,7 @@ Transaction posting and its associated lot changes must be committed atomically.
 
 ## Write flow
 
-    API request or accepted setup-page POST
+    API request or accepted page POST
         ↓
     transport validation and explicit mapping
         ↓
@@ -204,12 +204,15 @@ Transaction posting and its associated lot changes must be committed atomically.
 
 Database constraints form a second safety layer. They do not replace Domain and Application validation, and exceptions from raw SQLite should be translated at the Infrastructure/Application boundary.
 
-M006 adds no Ready-mode UI write path. The only browser writes are bounded
+M006 added no Ready-mode UI write path: its only browser writes were bounded
 first-run storage creation, atomic core setup, and creation of one new immutable
 verified backup generation. Each calls the existing Application operation
 directly through dependency injection and acquires lifecycle ownership only for
-that request. Migration, restore, active replacement, arbitrary path selection,
-and ordinary ledger posting are not browser surfaces.
+that request. Later milestones added Ready-mode page writes for ledger
+recording and reversal, evidence and reconciliation, and market observations.
+They call the same Application use cases as the API, under the ownership the
+`Ready` host already holds. Migration, restore, active replacement, and
+arbitrary path selection remain outside the browser.
 
 ## Read flow
 
