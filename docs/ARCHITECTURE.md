@@ -134,8 +134,9 @@ Not applicable, recorded Zero, and unavailable values remain distinct.
 
 Every Razor Page declares its accepted startup mode and whether it supports
 POST. A centralized convention and middleware deny undeclared or mode-
-inappropriate pages. Setup mutations are antiforgery-protected and use
-Post/Redirect/Get; Ready pages are read-only GETs. All required assets are local,
+inappropriate pages. Setup mutations and the Ready pages that record, correct
+or reconcile are antiforgery-protected and use Post/Redirect/Get; every other
+Ready page is a read-only GET. All required assets are local,
 and the UI emits the restrictive CSP and related security headers recorded by
 ADR-008. See ADR-008 for the accepted topology and rejected alternatives.
 
@@ -365,7 +366,8 @@ rollback-journal backups, hostile archives, isolated restore, active rollback,
 pre-migration protection, restart/readback, and privacy-safe diagnostics.
 
 The Playwright xUnit suite starts real loopback host processes on ephemeral
-ports and verifies the restart-delimited first run and Ready read navigation in
+ports and verifies the restart-delimited first run, Ready navigation and the
+opening, trade, reconciliation, observation and valuation workflows in
 Chromium. It includes JavaScript-disabled and keyboard-only journeys, narrow and
 desktop reflow, rejects all non-loopback requests, and proves browser, process,
 and synthetic-file cleanup. Browser installation is an explicit prerequisite,
@@ -431,3 +433,25 @@ transfer, reversal/replacement, replay, and restart sequence with JavaScript
 disabled and keyboard-only variants. The recovery layer verifies a disposable
 backup independently, stages it to a separate database, and reads exact M009
 facts from a fresh process; neither layer retains household data or artifacts.
+
+## Market observation composition (M011)
+
+Market observations are reference evidence beside the ledger, as ADR-011
+accepts. The dated valuation that reads them is described under "Read flow".
+
+- Domain owns the series, quote, source and revision shapes: which unit and
+  identity each series takes, positive E8 values, a bid not above its ask, and
+  a chain that stays inside one household, series and date.
+- Application owns the record, replace and withdraw commands, their versioned
+  fingerprints, the future-date and source-instant rules, and the history
+  cursor. A receipt is looked up before any clock or current-revision check, so
+  an equivalent retry returns its first revision after later ones.
+- Infrastructure commits one revision and its receipt in one SQLite
+  transaction and is the final authority on concurrent writers. It writes no
+  ledger, lot, evidence or reconciliation row.
+- API and Razor PageModels call the same use cases as peers. Both are
+  Ready-only, and every response is `no-store`.
+
+Capture is manual. No port, adapter or configuration for a market data provider
+exists, and no project makes an outbound request. A later provider adapter would
+translate into the same commands.

@@ -424,6 +424,10 @@ result must be retrieved by its retry identity.
   restart. The search, the Assets filter and drilldown links, one observation
   and the documented exception are operated by keyboard; the other steps use the
   pointer. Their validation and retry behavior is covered by host tests.
+- The M011 observation and valuation paths pass in real Chromium twice: with
+  JavaScript disabled in the same 390 CSS pixel viewport, and by keyboard alone
+  with JavaScript on a desktop viewport. Both include a refused price that is
+  linked to its field, and both measure the pages at the supported widths.
 - These focused checks do not claim general WCAG conformance or replace
   assistive-technology review.
 - Confirmation text and errors use plain, sanitized language.
@@ -431,7 +435,7 @@ result must be retrieved by its retry identity.
   references, notes, and exact values unless explicitly included.
 - The UI must not expose connection strings, raw SQL, stack traces, or internal
   row representations during routine use.
-- M006-M010 add no screenshot or diagnostic-export feature. Tests and any
+- M006-M011 add no screenshot or diagnostic-export feature. Tests and any
   manually captured artifacts use synthetic isolated data only. A retained
   evidence file is only ever downloaded on an explicit action, never
   previewed.
@@ -469,8 +473,15 @@ fresh-process recovery drill; the journey resolves by documented exception,
 and host tests cover the Posted correction. `docs/PROJECT_STATE.md` records
 whether M010 is Verified.
 
-The M011 pages are described in "Implemented M011 workflows" below. Planning
-remains in later milestones.
+The M011 subset is met when that Ready user can record a fund price, an equity
+close, an exchange rate and a gold bid and ask with their sources, correct a
+wrong value, series or date without losing the earlier record, and read a dated
+value that never shows a total while something is missing. That outcome is
+implemented and covered by host tests, two real-browser journeys and a
+fresh-process recovery drill. `docs/PROJECT_STATE.md` records whether M011 is
+Verified.
+
+Planning remains in later milestones.
 
 ## Implemented recording workflows (M008)
 
@@ -664,10 +675,10 @@ M010 read route returns exactly what the live host served.
 
 ## Implemented M011 workflows
 
-These pages are implemented and covered by focused host and presentation
-tests. Their real-Chromium journey is not implemented yet.
-`docs/PROJECT_STATE.md` records the milestone's verification status. They sit
-below Assets, which links to them:
+These pages are implemented and covered by focused host and presentation tests
+and by real-Chromium journeys (see "Browser coverage" at the end of this
+section). `docs/PROJECT_STATE.md` records the milestone's verification status.
+They sit below Assets, which links to them:
 
 ```text
 /assets/observations
@@ -735,3 +746,35 @@ visit derives nothing. Every value is derived on request and stored nowhere.
 - A negative historical quantity is flagged and keeps its sign.
 - Values are marks from recorded quotes. They exclude execution costs and lot
   premiums, and are not a sale offer, cost basis or return.
+
+**Browser coverage.** Two real-Chromium journeys run these pages.
+
+The first continues the opening, Fund, physical-gold and reconciliation history
+with JavaScript disabled, in a 390 CSS pixel viewport, with reduced motion and
+forced colors. The pointer operates it:
+
+- a dollar holding without a rate, which is unavailable; the line's reason
+  leads to the form for that rate and date, and a refused rate returns to its
+  field;
+- the same holding valued completely, and the rate followed from its line;
+- the day of the run, where that rate is stale and three prices are missing:
+  a known subtotal and no total;
+- a wrong fund price and its replacement, reloaded and followed back through
+  the history;
+- an equity close that is stale at eight days, withdrawn and recorded again one
+  day later as a two-step correction, which is fresh at seven days;
+- the complete total of cash, dollars, fund, equity and gold, for the household
+  and for its portfolio, and a date on which a fund quantity is negative.
+
+After a restart the four histories and three dated valuations render exactly as
+before, and the JSON API derives the same complete total.
+
+The second uses only the keyboard for these pages, with JavaScript, in a
+desktop viewport. It records, replaces and withdraws one rate, picks its history
+from the series list, and reads the valuation from unavailable to complete and
+back. It also checks that the browser keeps nothing in local or session storage
+and no cookie except the antiforgery one.
+
+Both journeys make only loopback requests and leave no screenshot, trace,
+database or backup behind. Conflicts, retries and unreadable data are covered by
+host tests rather than these journeys.

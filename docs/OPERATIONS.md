@@ -408,6 +408,8 @@ dotnet test tests/WealthLedger.Infrastructure.Tests/WealthLedger.Infrastructure.
 
 dotnet test tests/WealthLedger.Api.Tests/WealthLedger.Api.Tests.csproj --no-restore --filter FullyQualifiedName~LocalHosting_M010EvidenceAndReconciliationBackupReadsBackFromFreshProcess --verbosity minimal
 
+dotnet test tests/WealthLedger.Infrastructure.Tests/WealthLedger.Infrastructure.Tests.csproj --no-restore --filter FullyQualifiedName~MarketObservationPersistenceMigrationTests --verbosity minimal
+
 dotnet test tests/WealthLedger.Api.Tests/WealthLedger.Api.Tests.csproj --no-restore --filter FullyQualifiedName~LocalHosting_M011MigrationBackupAndRestoreReadBackFromFreshProcess --verbosity minimal
 
 dotnet test WealthLedger.slnx --no-restore --verbosity minimal
@@ -423,8 +425,9 @@ the 008 -> 010 -> 008 -> 010 migration round trip over M009 history and the
 fresh-process readback of evidence, retained files, observations and
 reconciliation runs from a staged backup.
 
-The M011 command runs the whole upgrade through the real operations program and
-host: a migration 010 database, `database migrate` with its verified
+The first M011 command adds the 010 -> 011 -> 010 -> 011 migration round trip and
+compares the schema of a fresh and an upgraded database. The second runs the
+whole upgrade through the real operations program and host: a migration 010 database, `database migrate` with its verified
 pre-migration package, market observations and valuations on the migrated host,
 `backup create`, `backup verify`, `restore stage`, and a fresh host over the
 staged copy. It compares every row outside the market tables before and after

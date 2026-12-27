@@ -271,9 +271,10 @@ posting timestamp are different facts. An acquisition date cannot follow the
 as-of date, the as-of date cannot precede a known account opening date or lie in
 the future, and the caller never supplies the audit timestamp.
 
-Opening market value, when entered for inception analysis, remains a dated
-valuation observation in a later workflow and must not masquerade as historical
-cost. M007 neither asks for nor stores current value, gain/loss, or performance.
+A market price known at the opening belongs in a dated market observation (see
+"Market and reference observations") and must not masquerade as historical
+cost. The opening neither asks for nor stores current value, gain/loss, or
+performance.
 
 After review and posting, read the persisted transaction and derived position.
 An incorrect opening is corrected with a separate reversal and a new opening;
@@ -331,10 +332,16 @@ Capture:
 
 The server records the capture method (`MANUAL`) and its own UTC time.
 
+Enter an observation on the market observation pages below Assets, or through
+the Ready-mode JSON API. The series fixes the unit and currency: the page states
+them instead of asking, and the API refuses any other. The page reads the time
+at the source as Istanbul time; the API requires an explicit offset.
+
 A household, series and effective date hold one observation. To correct it,
 replace its current revision with a reason (1-256 characters). To retract it
 without a substitute, withdraw it with a reason; a later replacement can
-restore it. Every earlier revision stays readable. Do not overwrite a
+restore it. For a wrong series or date, withdraw the wrong observation and
+record the right one as two commands. Every earlier revision stays readable. Do not overwrite a
 historical quote merely because a newer quote exists.
 
 Keep account numbers, credentials and other private material out of the source

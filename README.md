@@ -28,7 +28,7 @@ See [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) for the verified checkpoint a
 | [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | Durable product outcomes and boundaries |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Intended delivery order, never proof of implementation |
 | [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) | Concise verified repository checkpoint |
-| [docs/UX_MVP.md](docs/UX_MVP.md) | Proposed broader interaction model and its implemented M006-M010 subsets |
+| [docs/UX_MVP.md](docs/UX_MVP.md) | Proposed broader interaction model and its implemented M006-M011 subsets |
 | [docs/DATA_CAPTURE.md](docs/DATA_CAPTURE.md) | Source facts each financial workflow should preserve |
 | [docs/SECURITY_OPERATIONS.md](docs/SECURITY_OPERATIONS.md) | Accepted security and operations requirements and the implemented operating boundaries |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Canonical database, backup, restore, migration, and recovery guide |

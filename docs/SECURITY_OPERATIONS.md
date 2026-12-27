@@ -56,9 +56,9 @@ denies every undeclared or mode-inappropriate Razor Page:
 | `StorageUninitialized` | `GET /setup`, `GET /setup/storage` | `POST /setup/storage` creates only a missing configured-safe database |
 | `WorkspaceUninitialized` | `GET /setup`, `GET /setup/workspace` | `POST /setup/workspace` performs atomic core setup; the legacy JSON setup route is available only when separately enabled |
 | `InitialBackupRequired` | `GET /setup`, `GET /setup/backup`, `GET /setup/complete` | `POST /setup/backup` creates and verifies one new immutable generation |
-| `Ready` | Today, Ledger, Assets, Reconcile, read-only Settings, the opening-balance, contribution, Fund and physical-gold workflows under `/record`, and accepted normal JSON routes | Page POSTs exist only on Record and Reconcile pages and require antiforgery; JSON writes use only the accepted `Ready` routes; every setup route returns 404 |
+| `Ready` | Today, Ledger, Assets with market observations and dated valuation, Reconcile, read-only Settings, the opening-balance, contribution, Fund and physical-gold workflows under `/record`, and accepted normal JSON routes | Page POSTs exist only on Record, Reconcile and market observation pages and require antiforgery; JSON writes use only the accepted `Ready` routes; every setup route returns 404 |
 
-The `Ready` row was updated on 2026-12-25, after that verification, to include
+The `Ready` row was updated on 2026-12-27, after that verification, to include
 the pages added since.
 
 Only `Ready` retains process-lifetime database ownership. Setup mutations call
@@ -291,6 +291,11 @@ Application use cases directly, never the JSON routes.
 - Source text is encoded wherever it is shown. Failures are sanitized messages
   keyed by stable codes, and host tests check that page logs hold no source
   text, reason or price.
+- Two real-Chromium journeys record, correct and value observations. They make
+  only loopback requests and leave no screenshot, trace, database or backup
+  behind, and the one with JavaScript finds local and session storage empty.
+  Their host output holds no database or backup path, source text, reason,
+  checked price or total, or SQL.
 
 ### M011 recovery evidence
 

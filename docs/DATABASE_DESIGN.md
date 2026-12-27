@@ -960,4 +960,7 @@ triggers and two tables, with any observations in them, and restores the exact
 migration-010 schema. Real-SQLite tests cover every quote shape, direct-SQL
 guards, rollback, same-key and different-key races, query plans, verification
 of 010 and 011 databases, backup, verify and stage readback, and
-010 -> 011 -> 010 -> 011.
+010 -> 011 -> 010 -> 011. A process test migrates a populated 010 database
+through the operations program. Every row outside the two new tables stays
+equal through the migration, the observations and an isolated restore, and a
+fresh host over the staged copy serves the same revisions and valuations.
