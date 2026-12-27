@@ -760,7 +760,10 @@ it checks length, digest, declared type and sanitized name again, so a row
 written outside the Application still fails closed.
 
 A same-key retry that loses a race returns the winner's receipt even when its
-own record collides first, for example on `UX_EvidenceRecord_Supersedes`.
+own record collides first, for example on `UX_EvidenceRecord_Supersedes`. The
+same holds when the winner commits before the retry reads the record it
+supersedes: the Application looks the receipt up again before it refuses that
+record as already superseded.
 
 The household list reads through
 `IX_EvidenceRecord_Household_Effective_Created_Id` in key order without a

@@ -9,8 +9,11 @@ using WealthLedger.Api.Contracts;
 
 namespace WealthLedger.UI.BrowserTests;
 
+[Collection(ChromiumCollection.Name)]
 public sealed class CriticalJourneysTests
 {
+    private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(60);
+
     private const string EvidenceLabel = "Synthetic browser statement";
 
     private const string EvidenceReference = "BROWSER-EVIDENCE-REFERENCE";
@@ -99,8 +102,10 @@ public sealed class CriticalJourneysTests
             var networkGuard = new LoopbackNetworkGuard();
             await networkGuard.AttachAsync(context);
             var page = await context.NewPageAsync();
-            page.SetDefaultTimeout(60_000);
-            page.SetDefaultNavigationTimeout(60_000);
+            page.SetDefaultTimeout(
+                (float)PageTimeout.TotalMilliseconds);
+            page.SetDefaultNavigationTimeout(
+                (float)PageTimeout.TotalMilliseconds);
             page.Console += (_, message) =>
             {
                 if (string.Equals(
@@ -266,7 +271,7 @@ public sealed class CriticalJourneysTests
             await TabToAsync(page, "button[type=\"submit\"]");
             await page.Keyboard.PressAsync("Enter");
             await page.Locator(".validation-summary:focus").WaitForAsync();
-            await page.WaitForLoadStateAsync(LoadState.Load);
+            await page.WaitForLoadedDocumentAsync(PageTimeout);
             Assert.Equal(
                 1,
                 await page.Locator(".validation-summary:focus").CountAsync());
@@ -1221,7 +1226,9 @@ public sealed class CriticalJourneysTests
         await page.Locator("#reference").FillAsync("BROWSER-GOLD-SALE");
         await TabToAsync(page, "form[role=\"search\"] button[type=\"submit\"]");
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new Regex("reference=BROWSER-GOLD-SALE"));
+        await page.WaitForLoadedUrlAsync(
+            new Regex("reference=BROWSER-GOLD-SALE"),
+            PageTimeout);
         Assert.Equal(2, await page.Locator(".transaction-card").CountAsync());
         Assert.Equal(
             1,
@@ -1243,7 +1250,9 @@ public sealed class CriticalJourneysTests
             "(BROWSER_SECOND_VAULT)");
         await TabToAsync(page, "form.filter-panel button[type=\"submit\"]");
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new Regex("accountId="));
+        await page.WaitForLoadedUrlAsync(
+            new Regex("accountId="),
+            PageTimeout);
         await AssertResponsiveReflowAsync(page, options);
         Assert.Equal(1, await page.Locator("section.transaction-card").CountAsync());
         var secondVaultGold = page
@@ -2366,7 +2375,7 @@ public sealed class CriticalJourneysTests
     {
         // A visible heading can precede resource loads. Keep the host available
         // until the document has loaded and Chromium has left the app origin.
-        await page.WaitForLoadStateAsync(LoadState.Load);
+        await page.WaitForLoadedDocumentAsync(PageTimeout);
         await page.GotoAsync("about:blank");
         await workspace.StopHostAsync();
     }
