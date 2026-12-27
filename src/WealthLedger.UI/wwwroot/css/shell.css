@@ -12,9 +12,11 @@
 .app-header__inner {
     display: flex;
     min-height: 4rem;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.25rem 1rem;
+    padding-block: 0.75rem;
 }
 
 .brand--link {
@@ -57,6 +59,7 @@
 
 .page-heading {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
 }
 
@@ -73,8 +76,8 @@
     gap: 1rem;
 }
 
-fieldset.panel,
-.nested-fieldset {
+/* A native fieldset is never narrower than its content. */
+fieldset {
     min-width: 0;
 }
 
@@ -165,6 +168,7 @@ fieldset.panel > legend,
 .entry-list,
 .plain-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding: 0;
     margin: 0;
@@ -380,6 +384,7 @@ fieldset.panel > legend,
 
 .scope-group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
 }
 
@@ -406,6 +411,7 @@ dd {
     .transaction-card__header,
     .section-heading {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .data-table,
