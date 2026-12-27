@@ -2403,6 +2403,7 @@
   <data name="MarketObservation_StateReplaced" xml:space="preserve"><value>Yerini yeni kayıt aldı</value></data>
   <data name="MarketObservation_StateWithdrawn" xml:space="preserve"><value>Geri çekildi</value></data>
   <data name="MarketObservation_NoQuoteAfterWithdrawal" xml:space="preserve"><value>Bu tarih için geçerli değer yok; kayıt geri çekildi.</value></data>
+  <data name="MarketObservation_SupersededWithdrawal" xml:space="preserve"><value>Bu kayıt bir geri çekmedir; değer içermez.</value></data>
   <data name="MarketObservation_NotCurrentNotice" xml:space="preserve"><value>Bu kayıt artık geçerli değil. Düzeltmeyi geçerli kayıt üzerinde yapın.</value></data>
   <data name="MarketObservation_PredecessorLink" xml:space="preserve"><value>Önceki kayıt</value></data>
   <data name="MarketObservation_SuccessorLink" xml:space="preserve"><value>Sonraki kayıt</value></data>

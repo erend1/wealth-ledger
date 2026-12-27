@@ -351,6 +351,14 @@ public sealed partial class MarketObservationUiTests
         var restored = await Ui.GetAsync(client, await Ui.ReplaceAsync(client, withdrawal, "11"));
         restored.HasFact("Fiyat", "11 USD / pay");
         Assert.True(restored.HasState("CURRENT"));
+
+        // The date has a value again, so the withdrawal no longer denies it.
+        foreach (var path in new[] { withdrawal, Ui.History(Ui.EquityClose) })
+        {
+            var later = await Ui.GetAsync(client, path);
+            Assert.Contains("Bu kayıt bir geri çekmedir; değer içermez.", later.Html);
+            Assert.DoesNotContain("geçerli değer yok", later.Html);
+        }
     }
 
     [Fact]

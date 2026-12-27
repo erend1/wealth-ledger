@@ -71,9 +71,9 @@
                                     <span class="status-badge status-badge--@row.State.Modifier"
                                           data-state="@row.State.Code">@row.State.Text</span>
                                 </p>
-                                @if (row.Quote.Count == 0)
+                                @if (row.NoQuoteNote is not null)
                                 {
-                                    <p class="muted">@Text["MarketObservation_NoQuoteAfterWithdrawal"]</p>
+                                    <p class="muted">@row.NoQuoteNote</p>
                                 }
                                 <dl class="fact-grid">
                                     @foreach (var leg in row.Quote)

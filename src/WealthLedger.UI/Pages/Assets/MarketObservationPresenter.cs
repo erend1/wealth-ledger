@@ -20,12 +20,16 @@ public sealed record SeriesDisplay(
 
 public sealed record QuoteLegDisplay(string Label, DisplayValue Value, long RawE8);
 
+/// <param name="NoQuoteNote">
+/// Says why there is no quote, or null when <paramref name="Quote"/> has one.
+/// </param>
 public sealed record ObservationRowDisplay(
     Guid ObservationId,
     DisplayValue EffectiveDate,
     DisplayValue RevisionKind,
     StatusBadge State,
     IReadOnlyList<QuoteLegDisplay> Quote,
+    string? NoQuoteNote,
     string? SourceLabel,
     string? SourceCode,
     string? Reason,
@@ -127,6 +131,7 @@ public sealed class MarketObservationPresenter
             observation.Quote is { } quote
                 ? PresentQuote(observation.Series, quote)
                 : [],
+            NoQuoteNote(revision),
             observation.Source?.Label,
             observation.Source?.Code,
             observation.Reason,
@@ -238,6 +243,18 @@ public sealed class MarketObservationPresenter
     private string UnitText(MarketSeries series)
         => series.ForeignCurrency?.Value
            ?? _values.StableCode(series.QuoteUnit).Text;
+
+    /// <summary>
+    /// Only a current withdrawal leaves its date without a value. A followed
+    /// one may have been restored, so its note speaks for itself alone.
+    /// </summary>
+    private string? NoQuoteNote(MarketObservationRevision revision)
+        => revision switch
+        {
+            { Observation.Quote: not null } => null,
+            { IsCurrent: true } => _text["MarketObservation_NoQuoteAfterWithdrawal"],
+            _ => _text["MarketObservation_SupersededWithdrawal"]
+        };
 
     private StatusBadge PresentState(MarketObservationRevision revision)
         => revision switch

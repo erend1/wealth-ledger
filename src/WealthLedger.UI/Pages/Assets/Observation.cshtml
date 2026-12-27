@@ -36,9 +36,9 @@
                 <span class="status-badge status-badge--@revision.State.Modifier"
                       data-state="@revision.State.Code">@revision.State.Text</span>
             </p>
-            @if (revision.Quote.Count == 0)
+            @if (revision.NoQuoteNote is not null)
             {
-                <p>@Text["MarketObservation_NoQuoteAfterWithdrawal"]</p>
+                <p>@revision.NoQuoteNote</p>
             }
             <dl class="fact-grid">
                 <div>

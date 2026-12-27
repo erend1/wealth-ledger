@@ -53,6 +53,20 @@ public sealed class MarketObservationPresentationTests
     }
 
     [Fact]
+    public void Present_OnlyACurrentWithdrawalSaysThatTheDateHasNoValue()
+    {
+        var initial = Record(3_450_000_000);
+        var withdrawal = initial.Withdraw(Guid.NewGuid(), "Synthetic withdrawal.", RecordedAt);
+
+        Assert.Null(Note(initial, withdrawal.Id));
+        Assert.Equal("Bu tarih için geçerli değer yok; kayıt geri çekildi.", Note(withdrawal, successorId: null));
+        Assert.Equal("Bu kayıt bir geri çekmedir; değer içermez.", Note(withdrawal, Guid.NewGuid()));
+
+        static string? Note(MarketObservation observation, Guid? successorId)
+            => Presenter.PresentRow(new MarketObservationRevision(observation, successorId)).NoQuoteNote;
+    }
+
+    [Fact]
     public void Present_KeepsAllEightDecimalsWithTheUnitAndDirection()
     {
         var rate = Presenter.PresentRow(
