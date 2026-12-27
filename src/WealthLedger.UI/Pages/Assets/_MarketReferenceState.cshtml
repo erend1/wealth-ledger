@@ -1,0 +1,35 @@
+@model WealthLedger.UI.Pages.Assets.MarketReferencePageModel
+@{
+    var Text = Model.Text;
+}
+@if (!Model.HasHousehold)
+{
+    <section class="summary-card summary-card--warning flow" role="status">
+        <h2>@Text["Ready_Household_StateTitle"]</h2>
+        <p>@Text[Model.HouseholdStateResourceKey]</p>
+    </section>
+}
+else if (Model.NavigationError)
+{
+    <section class="summary-card summary-card--warning flow" role="alert">
+        <h2>@Text["MarketObservations_NavigationErrorTitle"]</h2>
+        <p>@Text["MarketObservations_NavigationErrorExplanation"]</p>
+        <a class="card-link" asp-page="@Model.BackPage">@Text[Model.BackLinkKey]</a>
+    </section>
+}
+else if (Model.LoadUnavailable)
+{
+    <section class="summary-card summary-card--warning flow" role="alert">
+        <h2>@Text[Model.UnavailableTitleKey]</h2>
+        <p>@Text["MarketObservations_UnavailableExplanation"]</p>
+        <a class="card-link" asp-page="@Model.BackPage">@Text[Model.BackLinkKey]</a>
+    </section>
+}
+else if (Model.NotFoundResourceKey is not null)
+{
+    <section class="summary-card summary-card--warning flow" role="alert">
+        <h2>@Text["MarketObservations_NotFoundTitle"]</h2>
+        <p>@Text[Model.NotFoundResourceKey]</p>
+        <a class="card-link" asp-page="@Model.BackPage">@Text[Model.BackLinkKey]</a>
+    </section>
+}

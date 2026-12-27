@@ -1,0 +1,117 @@
+@page "/assets/observations/new"
+@model WealthLedger.UI.Pages.Assets.NewObservationModel
+@inject UiText Text
+@{
+    Layout = "/Pages/Shared/_ShellLayout.cshtml";
+    ViewData["Title"] = Text["NewMarketObservation_Title"];
+    ViewData["ActiveNavigation"] = "Assets";
+}
+
+<article class="flow" aria-labelledby="new-observation-heading">
+    <header class="page-heading">
+        <p class="eyebrow">@Text["Assets_Eyebrow"]</p>
+        <h1 id="new-observation-heading">@Text["NewMarketObservation_Title"]</h1>
+        <p class="lede">@Text["NewMarketObservation_Introduction"]</p>
+        <p><a class="card-link" asp-page="/Assets/Observations">@Text["MarketObservations_BackLink"]</a></p>
+    </header>
+
+    @if (Model.HasPageState)
+    {
+        <partial name="_MarketReferenceState" model="Model" />
+    }
+    else
+    {
+        <partial name="_ValidationSummary" />
+
+        @if (Model.SlotOccupied)
+        {
+            <section class="summary-card summary-card--warning action-row">
+                @if (Model.ExistingObservationId is not null)
+                {
+                    <a class="card-link"
+                       asp-page="/Assets/Observation"
+                       asp-route-observationId="@Model.ExistingObservationId">
+                        @Text["MarketObservation_ExistingLink"]
+                    </a>
+                }
+                <a class="card-link"
+                   asp-page="/Assets/Observations"
+                   asp-route-series="@Model.Selected?.Token">
+                    @Text["MarketObservation_HistoryLink"]
+                </a>
+            </section>
+        }
+
+        @if (Model.Correction is not null)
+        {
+            <partial name="_CorrectionPanel" model="Model.Correction" />
+        }
+
+        @if (Model.Selected is null || Model.Fields is null)
+        {
+            <partial name="_ScopeChoicesNotice" model="Model.Choices" />
+            <partial name="_SeriesPicker" model="Model.Picker" />
+        }
+        else
+        {
+            <form class="panel flow"
+                  method="post"
+                  asp-page="/Assets/NewObservation"
+                  aria-labelledby="observation-form-heading">
+                <h2 id="observation-form-heading">@Text["NewMarketObservation_FormHeading"]</h2>
+                <input type="hidden" name="Input.IdempotencyKey" value="@Model.Input.IdempotencyKey" />
+                <input type="hidden" name="Input.Series" value="@Model.Selected.Token" />
+                @if (Model.Input.Corrects is not null)
+                {
+                    <input type="hidden" name="Input.Corrects" value="@Model.Input.Corrects" />
+                }
+
+                <dl class="fact-grid">
+                    <div>
+                        <dt>@Text["MarketObservations_SeriesLabel"]</dt>
+                        <dd>
+                            @Model.Selected.Kind · @Model.Selected.Name
+                            @if (Model.Selected.Code is not null)
+                            {
+                                <code>@Model.Selected.Code</code>
+                            }
+                            @if (Model.Selected.IsInactive)
+                            {
+                                <text> — @Text["Scope_InactiveMarker"]</text>
+                            }
+                        </dd>
+                    </div>
+                </dl>
+                <p>
+                    <a class="card-link"
+                       asp-page="/Assets/NewObservation"
+                       asp-route-date="@Model.SelectedDate"
+                       asp-route-corrects="@Model.Input.Corrects">
+                        @Text["NewMarketObservation_ChangeSeries"]
+                    </a>
+                </p>
+
+                <div class="field">
+                    <label for="Input_EffectiveDate">@Text["MarketObservation_EffectiveDateLabel"]</label>
+                    <input id="Input_EffectiveDate"
+                           name="Input.EffectiveDate"
+                           type="date"
+                           required
+                           max="@Model.Today"
+                           aria-describedby="Input_EffectiveDate-help"
+                           value="@Model.Input.EffectiveDate" />
+                    <p class="help" id="Input_EffectiveDate-help">@Text["MarketObservation_EffectiveDateHelp"]</p>
+                </div>
+
+                <partial name="_QuoteAndSourceFields" model="Model.Fields" />
+
+                <p class="muted">@Text["MarketObservation_ManualNotice"]</p>
+
+                <div class="action-row">
+                    <button class="button" type="submit">@Text["NewMarketObservation_Submit"]</button>
+                    <a class="card-link" asp-page="/Assets/Observations">@Text["Common_Cancel"]</a>
+                </div>
+            </form>
+        }
+    }
+</article>
