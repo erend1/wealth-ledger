@@ -309,6 +309,91 @@ sanitized 404 codes. See the
 [M010 contract](docs/milestones/M010_searchable_inventory_evidence_reconciliation.md)
 for the search, inventory, evidence and reconciliation rules.
 
+## M011 market observation and valuation API
+
+These Ready-only loopback routes record manual market quotes and value the
+recorded holdings on one date. They never contact a market data provider and
+never change the ledger:
+
+```text
+GET  /api/households/{householdId}/market-observations
+POST /api/households/{householdId}/market-observations
+GET  /api/households/{householdId}/market-observations/{observationId}
+POST /api/households/{householdId}/market-observations/{observationId}/revisions
+GET  /api/households/{householdId}/valuations?asOf=YYYY-MM-DD
+```
+
+Each observation belongs to one series, which fixes its quote:
+
+| `kindCode` | Named by | `unitCode` | Quote currency |
+| --- | --- | --- | --- |
+| `FUND_NAV` | `assetId` | `FUND_UNIT` | Asset base currency |
+| `EQUITY_CLOSE` | `assetId` | `SHARE` | Asset base currency |
+| `FX_RATE` | `foreignCurrencyCode` | `FOREIGN_CURRENCY_UNIT` | Household base currency |
+| `PHYSICAL_GOLD_BID_ASK` | neither | `FINE_GRAM` | Household base currency |
+
+Prices and rates are integers in raw E8 units. Gold has `bidRawE8` and
+`askRawE8`; every other quote has `priceRawE8`. A synthetic FX observation is:
+
+```http
+POST /api/households/10000000-0000-0000-0000-000000000001/market-observations
+Idempotency-Key: synthetic-key-1
+Content-Type: application/json
+```
+
+```json
+{
+  "series": { "kindCode": "FX_RATE", "foreignCurrencyCode": "USD" },
+  "effectiveDate": "2026-09-18",
+  "quote": {
+    "unitCode": "FOREIGN_CURRENCY_UNIT",
+    "currencyCode": "TRY",
+    "priceRawE8": 3450000000
+  },
+  "source": {
+    "code": "SYNTHETIC_BULLETIN",
+    "label": "Synthetic bulletin",
+    "reference": "SYNTH-1",
+    "observedAt": "2026-09-18T15:30:00+03:00"
+  }
+}
+```
+
+`reference` and `observedAt` are optional. `observedAt` must state `Z` or an
+offset; responses return it in UTC. A second quote for the same series and date
+is a conflict. To correct one, post a revision to the current observation:
+
+- `"revisionKindCode": "REPLACEMENT"` with a `reason`, `quote` and `source`;
+- `"revisionKindCode": "WITHDRAWAL"` with only a `reason`.
+
+The route names the revision that the caller expects to be current, and a stale
+one is `MARKET_OBSERVATION_REVISION_NOT_CURRENT`. Both writes require exactly
+one `Idempotency-Key` header, return 201 with the location of the new revision,
+and return the same revision to a retry, also after later revisions.
+
+The list needs `seriesKind` and the `assetId` or `foreignCurrencyCode` that
+names the series. It returns every revision, newest effective date first, in
+pages of 50 with an opaque `cursor` bound to that series; there is no
+`pageSize`.
+
+A valuation covers the household, or one portfolio with `portfolioId`, in the
+household base currency. Each line has the signed quantity, a nullable
+`amountMinorUnits`, the price and FX observations used with their dates, ages
+and sources, and issue codes such as `PRICE_MISSING` or `FX_STALE`.
+`completenessCode` says what the sums mean: `COMPLETE` has only
+`totalMinorUnits`, `PARTIAL` has only `knownSubtotalMinorUnits`, and
+`UNAVAILABLE` has neither. A scope of more than 500 lines is
+`VALUATION_SCOPE_TOO_LARGE`, with no lines or sums.
+
+Every response is `Cache-Control: no-store`. Malformed input returns 400, an
+unknown or cross-household identity 404, a conflict 409, and a value or date
+that breaks a rule 422. Stored data that cannot be read or trusted is also 409,
+under its own code: `MARKET_OBSERVATION_DATA_UNAVAILABLE`,
+`VALUATION_DATA_UNAVAILABLE`, `VALUATION_INPUT_INCONSISTENT` or
+`VALUATION_ARITHMETIC_OVERFLOW`. See the
+[M011 contract](docs/milestones/M011_market_reference_observations_and_dated_valuation.md)
+for the series, freshness and valuation rules.
+
 ## Verification
 
 Run the full test suite:

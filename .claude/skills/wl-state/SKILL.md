@@ -130,8 +130,8 @@ below use Bash quoting.
    9. The `Edit(/docs/milestones/...)` ask entries in `.claude/settings.json`,
       against the Verified milestones and the In Progress milestone.
    10. Facts hard-coded in skills, and whether they still hold:
-       - the "Known flake" block in `wl-verify` (check
-         `gh run list --workflow Verify --limit 10` and the failing runs);
+       - any test that `wl-verify` names as unreliable (it names none today;
+         check `gh run list --workflow Verify --limit 10` and the failing runs);
        - the Playwright pin.
    11. The notes in this project's auto-memory directory (the path is in your
        context), checked for any project status they record.
@@ -238,8 +238,8 @@ Edit nothing. If the owner approves fixes in this same session, continue as
    full `/wl-verify` gate.
    - Every count comes from this run, never from a PR body or a document.
    - Record the `origin/main` SHA it ran on.
-   - The one allowed exception is `wl-verify`'s known-flake rerun; record both
-     runs. Any other failure is a stop; report it.
+   - Any failure is a stop; report it. `wl-verify` no longer allows a rerun
+     for a known unreliable test.
 2. Map every item under the milestone's `## Acceptance criteria` to evidence: a
    test name, a PR, a doc section, or a recovery step done with `/safe-lab`.
    - Also check every Definition-of-done item in `docs/milestones/README.md`,

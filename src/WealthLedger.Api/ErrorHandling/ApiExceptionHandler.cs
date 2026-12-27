@@ -5,18 +5,26 @@ using WealthLedger.Application.Evidence;
 using WealthLedger.Application.Inventory;
 using WealthLedger.Application.LedgerSearch;
 using WealthLedger.Application.LocalData;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Application.FundTrades;
 using WealthLedger.Application.OpeningBalances;
 using WealthLedger.Application.PhysicalGold;
 using WealthLedger.Application.Reconciliation;
 using WealthLedger.Application.Setup;
+using WealthLedger.Application.Valuation;
 using WealthLedger.Domain.Common;
 
 namespace WealthLedger.Api.ErrorHandling;
 
 internal sealed class ApiExceptionHandler : IExceptionHandler
 {
+    internal const string MarketObservationDataUnavailableCode =
+        "MARKET_OBSERVATION_DATA_UNAVAILABLE";
+
+    internal const string ValuationDataUnavailableCode =
+        "VALUATION_DATA_UNAVAILABLE";
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -84,8 +92,11 @@ internal sealed class ApiExceptionHandler : IExceptionHandler
             ? (failure.StatusCode, failure.ErrorCode)
             : (StatusCodes.Status500InternalServerError, null);
 
+    internal static bool IsMapped(Exception exception)
+        => Map(exception) is not null;
+
     private static ApiFailure? Map(Exception exception)
-        => MapM010(exception) ?? exception switch
+        => MapM010(exception) ?? MapM011(exception) ?? exception switch
         {
             CoreLedgerAlreadyInitializedException => new ApiFailure(
                 StatusCodes.Status409Conflict,
@@ -353,6 +364,77 @@ internal sealed class ApiExceptionHandler : IExceptionHandler
                 IdempotencyConflictException.ErrorCode),
             _ => null
         };
+
+    // M011 market observation and dated valuation failures. Their messages
+    // name the rule only, so they are safe as problem details.
+    private static ApiFailure? MapM011(Exception exception)
+        => exception switch
+        {
+            MarketObservationException observation => new ApiFailure(
+                observation.ErrorCode is MarketObservationErrorCodes.CursorInvalid
+                    or MarketObservationErrorCodes.CursorScopeMismatch
+                    ? StatusCodes.Status400BadRequest
+                    : observation.Category switch
+                    {
+                        MarketObservationErrorCategory.NotFound =>
+                            StatusCodes.Status404NotFound,
+                        MarketObservationErrorCategory.Conflict =>
+                            StatusCodes.Status409Conflict,
+                        MarketObservationErrorCategory.Validation =>
+                            StatusCodes.Status422UnprocessableEntity,
+                        _ => throw new ArgumentOutOfRangeException(
+                            nameof(observation.Category))
+                    },
+                observation.Category switch
+                {
+                    MarketObservationErrorCategory.NotFound =>
+                        "Market observation not found",
+                    MarketObservationErrorCategory.Conflict =>
+                        "Market observation conflict",
+                    MarketObservationErrorCategory.Validation =>
+                        "Market observation validation failed",
+                    _ => throw new ArgumentOutOfRangeException(
+                        nameof(observation.Category))
+                },
+                observation.Message,
+                observation.ErrorCode),
+            MarketObservationPersistenceException =>
+                DataUnavailable(MarketObservationDataUnavailableCode),
+            ValuationException valuation => new ApiFailure(
+                valuation.Category switch
+                {
+                    ValuationErrorCategory.NotFound =>
+                        StatusCodes.Status404NotFound,
+                    ValuationErrorCategory.Validation =>
+                        StatusCodes.Status422UnprocessableEntity,
+                    ValuationErrorCategory.Unavailable =>
+                        StatusCodes.Status409Conflict,
+                    _ => throw new ArgumentOutOfRangeException(
+                        nameof(valuation.Category))
+                },
+                valuation.Category switch
+                {
+                    ValuationErrorCategory.NotFound => "Valuation not found",
+                    ValuationErrorCategory.Validation =>
+                        "Valuation validation failed",
+                    ValuationErrorCategory.Unavailable =>
+                        "Valuation unavailable",
+                    _ => throw new ArgumentOutOfRangeException(
+                        nameof(valuation.Category))
+                },
+                valuation.Message,
+                valuation.ErrorCode),
+            StoredDataUnavailableException unavailable =>
+                DataUnavailable(unavailable.ErrorCode),
+            _ => null
+        };
+
+    private static ApiFailure DataUnavailable(string errorCode)
+        => new(
+            StatusCodes.Status409Conflict,
+            "Stored data unavailable",
+            "The stored data could not be read or written safely.",
+            errorCode);
 
     private readonly record struct ApiFailure(
         int StatusCode,
