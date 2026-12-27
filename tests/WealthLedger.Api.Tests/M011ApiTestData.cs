@@ -247,5 +247,30 @@ internal static class M011ApiTestData
         await context.Database.ExecuteSqlRawAsync(sql);
     }
 
+    /// <summary>
+    /// A stored-data failure leaves its one operational line and none of the
+    /// exception, SQL or stored values behind it.
+    /// </summary>
+    internal static void AssertNoStorageInternalsLogged(WealthLedgerApiFactory factory)
+    {
+        var logs = string.Join(Environment.NewLine, factory.Logs.Messages);
+
+        foreach (var marker in new[]
+                 {
+                     factory.DatabasePath,
+                     "PRIVATE_CODE",
+                     "T1Y",
+                     "no such table",
+                     "SELECT ",
+                     "INSERT ",
+                     "SqliteException",
+                     "EntityFrameworkCore",
+                     " at WealthLedger"
+                 })
+        {
+            Assert.DoesNotContain(marker, logs, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     internal static string Key() => $"m011-{Guid.NewGuid():N}";
 }

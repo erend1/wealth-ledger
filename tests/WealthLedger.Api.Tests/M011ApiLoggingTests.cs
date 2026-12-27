@@ -120,4 +120,30 @@ public sealed class M011ApiLoggingTests
             Assert.DoesNotContain(marker, logs, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    [Fact]
+    public async Task DatabaseThatCannotBeOpened_LogsNoPathOrException()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = factory.CreateClient();
+        var routes = new[]
+        {
+            (Route: $"{Data.Observations(factory)}?seriesKind=PHYSICAL_GOLD_BID_ASK", Code: "MARKET_OBSERVATION_DATA_UNAVAILABLE"),
+            (Route: Data.Valuations(factory, Data.Date), Code: "VALUATION_DATA_UNAVAILABLE")
+        };
+
+        // The host opens an existing file only, so this fails on connect.
+        File.Delete(factory.DatabasePath);
+
+        foreach (var (route, code) in routes)
+        {
+            await Data.AssertRefusedAsync(
+                client, route, HttpStatusCode.Conflict, code, null, null, factory.DatabasePath);
+            Assert.Contains(
+                factory.Logs.Messages,
+                line => line.Contains($"with outcome FAILED, status 409, code {code}", StringComparison.Ordinal));
+        }
+
+        Data.AssertNoStorageInternalsLogged(factory);
+    }
 }

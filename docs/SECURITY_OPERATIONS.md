@@ -272,6 +272,10 @@ Only a `Ready` process maps the market observation and dated valuation routes.
   drives every route template through a success and a refusal, and proves the
   log holds no identities, retry keys, cursors, quotes, sources, reasons,
   quantities, amounts, paths, SQL or stack traces.
+- The host also silences Entity Framework's own connection, query and save
+  error lines for every route, because they repeat the raw exception, a stored
+  value or the database path. Tests damage the database and prove that only the
+  sanitized `FAILED` line remains.
 
 ## Remaining operational boundaries
 
