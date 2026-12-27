@@ -14,7 +14,9 @@ public sealed class CriticalJourneysTests
 {
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(60);
 
-    private const string EvidenceLabel = "Synthetic browser statement";
+    // One unbroken word that is wider than a card at 640 CSS pixels.
+    private const string EvidenceLabel =
+        "SYNTHETIC_BROWSER_STATEMENT_FOR_THE_PHYSICAL_GOLD_VAULT_COUNT_2026";
 
     private const string EvidenceReference = "BROWSER-EVIDENCE-REFERENCE";
 
@@ -224,6 +226,7 @@ public sealed class CriticalJourneysTests
         var baseAddress = await workspace.StartHostAsync();
         await GoToAsync(page, baseAddress, "/setup/storage");
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.False(File.Exists(workspace.DatabasePath));
 
         var confirmationLabel = await page
@@ -252,6 +255,7 @@ public sealed class CriticalJourneysTests
         }
 
         await page.Locator(".panel--success").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.True(File.Exists(workspace.DatabasePath));
         await StopHostAfterLeavingPageAsync(page, workspace);
     }
@@ -264,6 +268,7 @@ public sealed class CriticalJourneysTests
         var baseAddress = await workspace.StartHostAsync();
         await GoToAsync(page, baseAddress, "/setup/workspace");
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         if (keyboardOnly)
         {
@@ -275,6 +280,7 @@ public sealed class CriticalJourneysTests
             Assert.Equal(
                 1,
                 await page.Locator(".validation-summary:focus").CountAsync());
+            await page.AssertResponsiveReflowAsync(PageTimeout);
 
             const string householdValidationLink =
                 ".validation-summary a[href=\"#Input_HouseholdName\"]";
@@ -355,6 +361,7 @@ public sealed class CriticalJourneysTests
         Assert.True(
             successCount == 1,
             validationDetails);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
@@ -366,6 +373,7 @@ public sealed class CriticalJourneysTests
         var baseAddress = await workspace.StartHostAsync();
         await GoToAsync(page, baseAddress, "/setup/backup");
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.False(Directory.Exists(workspace.BackupDirectory));
 
         if (keyboardOnly)
@@ -387,6 +395,7 @@ public sealed class CriticalJourneysTests
             "/setup/complete",
             new Uri(page.Url).AbsolutePath);
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Contains(
             "yeniden başlat",
             await page.Locator("main").InnerTextAsync(),
@@ -411,8 +420,7 @@ public sealed class CriticalJourneysTests
             baseAddress = await RunOpeningCutoverAsync(
                 page,
                 workspace,
-                baseAddress,
-                options);
+                baseAddress);
         }
 
         if (options.ExerciseFundLifecycle)
@@ -420,8 +428,7 @@ public sealed class CriticalJourneysTests
             baseAddress = await RunFundLifecycleAsync(
                 page,
                 workspace,
-                baseAddress,
-                options);
+                baseAddress);
         }
 
         if (options.ExercisePhysicalGoldLifecycle)
@@ -429,8 +436,7 @@ public sealed class CriticalJourneysTests
             baseAddress = await RunPhysicalGoldLifecycleAsync(
                 page,
                 workspace,
-                baseAddress,
-                options);
+                baseAddress);
         }
 
         if (options.ExerciseM010Workflows)
@@ -438,13 +444,12 @@ public sealed class CriticalJourneysTests
             baseAddress = await RunM010WorkflowsAsync(
                 page,
                 workspace,
-                baseAddress,
-                options);
+                baseAddress);
         }
 
         await GoToAsync(page, baseAddress, "/record");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         foreach (var destination in new[]
                  {
                      "/record/physical-gold-purchase",
@@ -461,7 +466,7 @@ public sealed class CriticalJourneysTests
 
         await GoToAsync(page, baseAddress, "/");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         if (options.KeyboardOnly)
         {
@@ -480,6 +485,7 @@ public sealed class CriticalJourneysTests
         await page.Locator("#ledger-heading").WaitForAsync();
         Assert.Equal("/ledger", new Uri(page.Url).AbsolutePath);
         Assert.Equal(1, await page.Locator("h1").CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         var transactionLink = page.Locator(
             ".transaction-card h2 a").First;
         var transactionHref = await transactionLink
@@ -502,6 +508,7 @@ public sealed class CriticalJourneysTests
         Assert.Equal(
             $"/ledger/{transactionId:D}",
             new Uri(page.Url).AbsolutePath);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Contains(
             "+123,45 para birimi",
             await page.Locator("main").InnerTextAsync(),
@@ -524,18 +531,18 @@ public sealed class CriticalJourneysTests
         await page.Locator("#settings-heading").WaitForAsync();
         Assert.Equal("/settings", new Uri(page.Url).AbsolutePath);
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await StopHostAfterLeavingPageAsync(page, workspace);
     }
 
     private static async Task<Uri> RunOpeningCutoverAsync(
         IPage page,
         BrowserTestWorkspace workspace,
-        Uri baseAddress,
-        JourneyOptions options)
+        Uri baseAddress)
     {
         await GoToAsync(page, baseAddress, "/record/opening-balance");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         /*
          * The primary nav marks the Record section, not one workflow inside
          * it, because M008 adds three more recording destinations.
@@ -623,6 +630,7 @@ public sealed class CriticalJourneysTests
             await page.Locator(".validation-summary a").GetAttributeAsync("href"));
         Assert.Equal(1, await page.Locator("#Input_Lots").CountAsync());
         Assert.Equal(0, await page.Locator("#opening-review-heading").CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.Locator("#Input_Lots_1__Quantity").FillAsync("23,456788");
         var fundReceipt = await ReviewAndPostOpeningAsync(page);
@@ -735,6 +743,8 @@ public sealed class CriticalJourneysTests
                     Exact = true
                 })
             .ClickAsync();
+        await page.Locator("#reverse-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Contains(
             "Uygun — zıt etkiler",
             await page.Locator("main").InnerTextAsync());
@@ -749,6 +759,7 @@ public sealed class CriticalJourneysTests
                 })
             .ClickAsync();
         await page.Locator("#receipt-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         using (var readbackClient = new HttpClient { BaseAddress = baseAddress })
         {
@@ -823,6 +834,8 @@ public sealed class CriticalJourneysTests
                     Exact = true
                 })
             .ClickAsync();
+        await page.Locator("#detail-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.GoBackAsync(
             new PageGoBackOptions
             {
@@ -863,12 +876,11 @@ public sealed class CriticalJourneysTests
     private static async Task<Uri> RunFundLifecycleAsync(
         IPage page,
         BrowserTestWorkspace workspace,
-        Uri baseAddress,
-        JourneyOptions options)
+        Uri baseAddress)
     {
         await GoToAsync(page, baseAddress, "/record");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         // The hub names each workflow rather than offering one generic form.
         foreach (var destination in new[]
@@ -886,6 +898,7 @@ public sealed class CriticalJourneysTests
 
         await GoToAsync(page, baseAddress, "/record/contribution");
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await SelectOptionContainingAsync(
             page.Locator("#Input_AccountId"),
             "ANA_HESAP");
@@ -897,11 +910,14 @@ public sealed class CriticalJourneysTests
         await page.Locator("#Input_Note")
             .FillAsync("Synthetic browser monthly contribution.");
         await ClickFundButtonAsync(page, "Gözden geçir");
+        await page.Locator("#contribution-review-heading").WaitForAsync();
         Assert.Contains(
             "5.000,00 TRY",
             await page.Locator("main").InnerTextAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await ClickFundButtonAsync(page, "Nakit girişini kaydet");
-        await page.Locator("main").WaitForAsync();
+        await page.Locator("#detail-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         var firstPurchase = await RecordFundPurchaseAsync(
             page,
@@ -934,6 +950,7 @@ public sealed class CriticalJourneysTests
          */
         await GoToAsync(page, baseAddress, "/record/fund-sale");
         await AssertPageFrameAsync(page);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await FillFundTradeScopeAsync(page);
         await page.Locator("#Input_Quantity").FillAsync("140");
         await page.Locator("#Input_UnitPrice").FillAsync("15");
@@ -971,6 +988,7 @@ public sealed class CriticalJourneysTests
             await page.Locator(
                     "input[name^=\"Input.ReviewedPlan\"][name$=\"AssetLotId\"]")
                 .CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await ClickFundButtonAsync(page, "Satışı kaydet");
         await page.Locator("#fund-receipt-heading, .validation-summary")
@@ -993,6 +1011,7 @@ public sealed class CriticalJourneysTests
         Assert.Contains("Kullanılan lotlar", receiptText);
         Assert.Contains("PARTIALLY_KNOWN", receiptText);
         Assert.Contains("13,456789 fon birimi", receiptText);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         // Refreshing a receipt must not record anything a second time.
         await page.ReloadAsync(
@@ -1008,8 +1027,7 @@ public sealed class CriticalJourneysTests
         await RunFundCorrectionAsync(
             page,
             baseAddress,
-            saleReceipt,
-            options);
+            saleReceipt);
 
         // Everything survives a restart, because nothing is held in memory.
         await StopHostAfterLeavingPageAsync(page, workspace);
@@ -1044,8 +1062,7 @@ public sealed class CriticalJourneysTests
     private static async Task<Uri> RunPhysicalGoldLifecycleAsync(
         IPage page,
         BrowserTestWorkspace workspace,
-        Uri baseAddress,
-        JourneyOptions options)
+        Uri baseAddress)
     {
         await CreateGoldReferencesAsync(page, baseAddress);
 
@@ -1088,7 +1105,8 @@ public sealed class CriticalJourneysTests
             page,
             baseAddress,
             group.AssetLotId,
-            grossWeight: "8",
+            // Eight decimals make the lot tables as wide as real weights do.
+            grossWeight: "7,12345678",
             pieceCount: "1",
             unitPrice: "150",
             consideration: "1200",
@@ -1105,7 +1123,7 @@ public sealed class CriticalJourneysTests
 
         await GoToAsync(page, baseAddress, saleReceipt);
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.GetByRole(
                 AriaRole.Link,
                 new PageGetByRoleOptions
@@ -1115,6 +1133,7 @@ public sealed class CriticalJourneysTests
                 })
             .ClickAsync();
         await page.Locator("#gold-reverse-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Contains(
             "Uygun",
             await page.Locator("main").InnerTextAsync());
@@ -1128,6 +1147,7 @@ public sealed class CriticalJourneysTests
         Assert.Contains(
             "ayrı bir ters kayıtla düzeltilmiş",
             await page.Locator("main").InnerTextAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.GetByRole(
                 AriaRole.Link,
@@ -1209,14 +1229,13 @@ public sealed class CriticalJourneysTests
     private static async Task<Uri> RunM010WorkflowsAsync(
         IPage page,
         BrowserTestWorkspace workspace,
-        Uri baseAddress,
-        JourneyOptions options)
+        Uri baseAddress)
     {
         // Asset, account and reference filters combine. The original sale and
         // its corrected replacement match; their reversal has no reference.
         await GoToAsync(page, baseAddress, "/ledger");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await SelectOptionContainingAsync(
             page.Locator("#assetId"),
             "(BROWSER_GOLD)");
@@ -1233,18 +1252,19 @@ public sealed class CriticalJourneysTests
         Assert.Equal(
             1,
             await page.Locator(".transaction-card a.status-badge").CountAsync());
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.Locator(".transaction-card h2 a").First.ClickAsync();
         await page.Locator("#detail-heading").WaitForAsync();
         Assert.Contains(
             "BROWSER-GOLD-SALE-CORRECTED",
             await page.Locator("main").TextContentAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         // Assets, by keyboard: filter to the second vault, then follow its
         // gold position to the lot and the lot's acquisition transaction.
         await GoToAsync(page, baseAddress, "/assets");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await SelectOptionContainingAsync(
             page.Locator("#accountId"),
             "(BROWSER_SECOND_VAULT)");
@@ -1253,7 +1273,7 @@ public sealed class CriticalJourneysTests
         await page.WaitForLoadedUrlAsync(
             new Regex("accountId="),
             PageTimeout);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Equal(1, await page.Locator("section.transaction-card").CountAsync());
         var secondVaultGold = page
             .Locator(
@@ -1280,7 +1300,7 @@ public sealed class CriticalJourneysTests
         await page.Locator("#ledger-results-heading").WaitForAsync();
         Assert.Equal(1, await page.Locator(".transaction-card").CountAsync());
 
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.GoBackAsync(
             new PageGoBackOptions
@@ -1301,7 +1321,7 @@ public sealed class CriticalJourneysTests
         await page.Keyboard.PressAsync("Enter");
         await page.Locator("#lot-results-heading").WaitForAsync();
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         var lot = page.Locator("ol.transaction-list > li.transaction-card");
         Assert.Equal(1, await lot.CountAsync());
         Assert.Contains(
@@ -1314,12 +1334,13 @@ public sealed class CriticalJourneysTests
         Assert.Contains(
             "BROWSER-GOLD-PURCHASE-BRACELET",
             await page.Locator("main").TextContentAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         // Evidence with a retained file. The file exists only in memory, so
         // nothing on disk ever holds it apart from the database.
         await GoToAsync(page, baseAddress, "/reconcile");
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.GetByRole(
                 AriaRole.Link,
                 new PageGetByRoleOptions
@@ -1329,7 +1350,7 @@ public sealed class CriticalJourneysTests
                 })
             .ClickAsync();
         await page.Locator("#new-evidence-heading").WaitForAsync();
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.Locator("#Input_EffectiveDate").FillAsync("2026-09-30");
         await page.Locator("#Input_Label").FillAsync(EvidenceLabel);
         await page.Locator("#Input_Reference").FillAsync(EvidenceReference);
@@ -1349,7 +1370,7 @@ public sealed class CriticalJourneysTests
             (await page.Locator("h1").InnerTextAsync()).Trim());
         var evidencePath = new Uri(page.Url).AbsolutePath;
         Assert.Matches("^/reconcile/evidence/[0-9a-f-]{36}$", evidencePath);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.Locator(
                 "label",
@@ -1361,18 +1382,17 @@ public sealed class CriticalJourneysTests
             "1 işlem bağlandı",
             await page.Locator("main").InnerTextAsync(),
             StringComparison.Ordinal);
-        await FollowTransactionToEvidenceAndBackAsync(page, options, evidencePath);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
+        await FollowTransactionToEvidenceAndBackAsync(page, evidencePath);
 
         await RecordObservationAsync(
             page,
-            options,
             "(BROWSER_SECOND_VAULT)",
             quantity: "10",
             pieces: "1",
             byKeyboard: false);
         await RecordObservationAsync(
             page,
-            options,
             "(BROWSER_VAULT)",
             quantity: "15",
             pieces: "1",
@@ -1381,7 +1401,7 @@ public sealed class CriticalJourneysTests
         await ClickReconcileButtonAsync(page, "Defterle karşılaştır");
         await page.Locator("#run-heading").WaitForAsync();
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         var runPath = new Uri(page.Url).AbsolutePath;
         Assert.Matches("^/reconcile/runs/[0-9a-f-]{36}$", runPath);
         Assert.Equal(1, await page.Locator("[data-state=\"MATCHED\"]").CountAsync());
@@ -1403,6 +1423,7 @@ public sealed class CriticalJourneysTests
         await page.Keyboard.PressAsync("Enter");
         await page.Locator("[data-state=\"DOCUMENTED_EXCEPTION\"]").WaitForAsync();
         Assert.Equal(runPath, new Uri(page.Url).AbsolutePath);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Equal(
             1,
             await page.Locator("[data-state=\"OUT_OF_TOLERANCE\"]").CountAsync());
@@ -1510,6 +1531,7 @@ public sealed class CriticalJourneysTests
         Assert.Equal(
             1,
             await page.Locator($"a[href=\"{runPath}\"]").CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         return baseAddress;
     }
@@ -1520,7 +1542,6 @@ public sealed class CriticalJourneysTests
     /// </summary>
     private static async Task RecordObservationAsync(
         IPage page,
-        JourneyOptions options,
         string accountCode,
         string quantity,
         string pieces,
@@ -1535,7 +1556,7 @@ public sealed class CriticalJourneysTests
                 })
             .ClickAsync();
         await page.Locator("#observe-heading").WaitForAsync();
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await SelectOptionContainingAsync(
             page.Locator("#Input_PortfolioId"),
             "Browser Test Portfolio");
@@ -1560,7 +1581,7 @@ public sealed class CriticalJourneysTests
         {
             await ClickReconcileButtonAsync(page, "Gözlemi incele");
             await page.Locator("#observe-review-heading").WaitForAsync();
-            await AssertResponsiveReflowAsync(page, options);
+            await page.AssertResponsiveReflowAsync(PageTimeout);
             Assert.Contains(
                 $"{quantity}00000000",
                 await page.Locator("main").TextContentAsync(),
@@ -1573,6 +1594,7 @@ public sealed class CriticalJourneysTests
             "1 gözlem kaydedildi",
             await page.Locator("main").InnerTextAsync(),
             StringComparison.Ordinal);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
     }
 
     /// <summary>
@@ -1581,7 +1603,6 @@ public sealed class CriticalJourneysTests
     /// </summary>
     private static async Task FollowTransactionToEvidenceAndBackAsync(
         IPage page,
-        JourneyOptions options,
         string evidencePath)
     {
         const string transactionLink =
@@ -1594,7 +1615,7 @@ public sealed class CriticalJourneysTests
         var transactionPath = new Uri(page.Url).AbsolutePath;
         Assert.Matches("^/ledger/[0-9a-f-]{36}$", transactionPath);
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         Assert.Contains(
             "işlemin doğru olduğunu kanıtlamaz",
             await SectionTextAsync(page, "linked-evidence-heading"),
@@ -1728,6 +1749,7 @@ public sealed class CriticalJourneysTests
         }
 
         await page.Locator("#Input_GrossWeight").FillAsync(grossWeight);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         if (exerciseKeyboardSubmission)
         {
             await TabToAsync(page, "button:has-text(\"Etkiyi gözden geçir\")");
@@ -1758,11 +1780,13 @@ public sealed class CriticalJourneysTests
             Assert.Contains("15 gram saf altın", reviewText);
         }
 
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await ClickGoldButtonAsync(page, "Altın alımını kaydet");
         await page.Locator("#gold-receipt-heading, .validation-summary")
             .First
             .WaitForAsync();
         Assert.Equal(1, await page.Locator("#gold-receipt-heading").CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         var receiptPath = new Uri(page.Url).AbsolutePath;
         var lotIdText = await page
             .Locator("#gold-receipt-movements-heading")
@@ -1823,6 +1847,7 @@ public sealed class CriticalJourneysTests
             .FillAsync("Synthetic browser selected-lot gold sale.");
         await OpenGoldAdvancedAsync(page);
         await page.Locator("#Input_UnitPrice").FillAsync(unitPrice);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await ClickGoldButtonAsync(page, "Etkiyi gözden geçir");
         await page.Locator("#gold-sale-review-heading, .validation-summary")
@@ -1831,19 +1856,21 @@ public sealed class CriticalJourneysTests
         Assert.Equal(1, await page.Locator("#gold-sale-review-heading").CountAsync());
         Assert.Equal(
             1,
-            await page.Locator(
-                    "#gold-sale-review-heading ~ table:first-of-type tbody tr")
+            await page.Locator("#gold-sale-review-heading")
+                .Locator("xpath=following::table[1]//tbody/tr")
                 .CountAsync());
         var reviewText = await page.Locator("main").InnerTextAsync();
         Assert.Contains(assetLotId.ToString("D"), reviewText);
         Assert.Contains("ADR009_CUMULATIVE_ROUND_HALF_TO_EVEN_V1", reviewText);
         Assert.Contains("KNOWN", reviewText);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await ClickGoldButtonAsync(page, "Altın satışını kaydet");
         await page.Locator("#gold-receipt-heading, .validation-summary")
             .First
             .WaitForAsync();
         Assert.Equal(1, await page.Locator("#gold-receipt-heading").CountAsync());
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         return new Uri(page.Url).AbsolutePath;
     }
 
@@ -1884,6 +1911,7 @@ public sealed class CriticalJourneysTests
             .FillAsync("BROWSER-GOLD-TRANSFER");
         await page.Locator("#Input_Note")
             .FillAsync("Synthetic browser exact custody transfer.");
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await ClickGoldButtonAsync(page, "Etkiyi gözden geçir");
         await page.Locator("#gold-transfer-review-heading, .validation-summary")
             .First
@@ -1896,6 +1924,7 @@ public sealed class CriticalJourneysTests
         Assert.Contains("Browser Test Vault", reviewText);
         Assert.Contains("Browser Test Second Vault", reviewText);
         Assert.Contains("Değişmez", reviewText);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await ClickGoldButtonAsync(page, "Saklama transferini kaydet");
         await page.Locator("#gold-receipt-heading, .validation-summary")
@@ -1905,6 +1934,7 @@ public sealed class CriticalJourneysTests
         var receiptText = await page.Locator("main").InnerTextAsync();
         Assert.Contains("+10 gram — artış", receiptText);
         Assert.Contains("-10 gram — azalış", receiptText);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         return new Uri(page.Url).AbsolutePath;
     }
 
@@ -2051,12 +2081,11 @@ public sealed class CriticalJourneysTests
     private static async Task RunFundCorrectionAsync(
         IPage page,
         Uri baseAddress,
-        string saleReceipt,
-        JourneyOptions options)
+        string saleReceipt)
     {
         await GoToAsync(page, baseAddress, saleReceipt);
         await AssertPageFrameAsync(page);
-        await AssertResponsiveReflowAsync(page, options);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.GetByRole(
                 AriaRole.Link,
@@ -2068,6 +2097,7 @@ public sealed class CriticalJourneysTests
             .ClickAsync();
 
         await page.Locator("#fund-reverse-heading").WaitForAsync();
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         var eligibility = await page.Locator("main").InnerTextAsync();
 
@@ -2083,6 +2113,7 @@ public sealed class CriticalJourneysTests
             await page.Locator(".validation-summary a")
                 .First
                 .GetAttributeAsync("href"));
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         await page.Locator("#Input_Reason")
             .FillAsync("Synthetic browser correction for the fund sale.");
@@ -2094,6 +2125,7 @@ public sealed class CriticalJourneysTests
         var corrected = await page.Locator("main").InnerTextAsync();
 
         Assert.Contains("zaten ters kayıtla düzeltilmiş", corrected);
+        await page.AssertResponsiveReflowAsync(PageTimeout);
 
         Assert.Equal(
             0,
@@ -2141,6 +2173,7 @@ public sealed class CriticalJourneysTests
         string reference)
     {
         await GoToAsync(page, baseAddress, "/record/fund-purchase");
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await FillFundTradeScopeAsync(page);
         await page.Locator("#Input_Quantity").FillAsync(quantity);
         await page.Locator("#Input_UnitPrice").FillAsync(unitPrice);
@@ -2165,6 +2198,7 @@ public sealed class CriticalJourneysTests
                         .AllInnerTextsAsync()));
         }
 
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await ClickFundButtonAsync(page, "Alımı kaydet");
         await page.Locator("#fund-receipt-heading, .validation-summary")
             .First
@@ -2180,6 +2214,7 @@ public sealed class CriticalJourneysTests
                         .AllInnerTextsAsync()));
         }
 
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         return new Uri(page.Url).AbsolutePath;
     }
 
@@ -2211,6 +2246,7 @@ public sealed class CriticalJourneysTests
 
     private static async Task<string> ReviewAndPostOpeningAsync(IPage page)
     {
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.GetByRole(
                 AriaRole.Button,
                 new PageGetByRoleOptions
@@ -2230,6 +2266,7 @@ public sealed class CriticalJourneysTests
                 "Opening review failed: " + string.Join(" | ", validation));
         }
 
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         await page.GetByRole(
                 AriaRole.Button,
                 new PageGetByRoleOptions
@@ -2249,6 +2286,7 @@ public sealed class CriticalJourneysTests
                 "Opening post failed: " + string.Join(" | ", validation));
         }
 
+        await page.AssertResponsiveReflowAsync(PageTimeout);
         return new Uri(page.Url).AbsolutePath;
     }
 
@@ -2459,38 +2497,6 @@ public sealed class CriticalJourneysTests
         Assert.Equal(
             value,
             await field.InputValueAsync());
-    }
-
-    private static async Task AssertResponsiveReflowAsync(
-        IPage page,
-        JourneyOptions options)
-    {
-        await AssertMainWithinViewportAsync(
-            page,
-            options.ViewportWidth);
-        var effectiveTwoHundredPercentWidth = Math.Max(
-            160,
-            options.ViewportWidth / 2);
-        await page.SetViewportSizeAsync(
-            effectiveTwoHundredPercentWidth,
-            Math.Max(420, options.ViewportHeight / 2));
-        await AssertMainWithinViewportAsync(
-            page,
-            effectiveTwoHundredPercentWidth);
-        await page.SetViewportSizeAsync(
-            options.ViewportWidth,
-            options.ViewportHeight);
-    }
-
-    private static async Task AssertMainWithinViewportAsync(
-        IPage page,
-        int viewportWidth)
-    {
-        var bounds = await page.Locator("main#main-content")
-            .BoundingBoxAsync();
-        Assert.NotNull(bounds);
-        Assert.True(bounds.X >= -0.5);
-        Assert.True(bounds.X + bounds.Width <= viewportWidth + 0.5);
     }
 
     private sealed record JourneyOptions(

@@ -67,23 +67,25 @@
                     }
 
                     <h3>@Text["Gold_SelectedPlanTitle"]</h3>
-                    <table class="data-table">
-                        <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["Gold_AvailableGross"]</th><th scope="col">@Text["Gold_MovedGrossLabel"]</th><th scope="col">@Text["Gold_RemainingGrossLabel"]</th><th scope="col">@Text["Gold_PiecesMovementLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th><th scope="col">@Text["Gold_CostKnowledgeLabel"]</th></tr></thead>
-                        <tbody>
-                        @foreach (var line in preview.Plan)
-                        {
-                            <tr>
-                                <td data-label="@Text["Gold_LotId"]"><code>@line.AssetLotId.ToString("D")</code></td>
-                                <td data-label="@Text["Gold_AvailableGross"]">@Model.PresentGross(line.AvailableGrossWeightRawE8).Text / @line.AvailablePieceCount</td>
-                                <td data-label="@Text["Gold_MovedGrossLabel"]">@Model.PresentGross(line.MovedGrossWeightRawE8).Text / @line.MovedPieceCount</td>
-                                <td data-label="@Text["Gold_RemainingGrossLabel"]">@Model.PresentGross(line.RemainingGrossWeightRawE8).Text / @line.RemainingPieceCount</td>
-                                <td data-label="@Text["Gold_PiecesMovementLabel"]">-@line.MovedPieceCount</td>
-                                <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(line.MovedFineWeightGrams)</td>
-                                <td data-label="@Text["Gold_CostKnowledgeLabel"]"><code>@Model.CostStatusCode(line.CostStatus)</code></td>
-                            </tr>
-                        }
-                        </tbody>
-                    </table>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">@Text["Gold_LotId"]</th><th scope="col">@Text["Gold_AvailableGross"]</th><th scope="col">@Text["Gold_MovedGrossLabel"]</th><th scope="col">@Text["Gold_RemainingGrossLabel"]</th><th scope="col">@Text["Gold_PiecesMovementLabel"]</th><th scope="col">@Text["Gold_FineWeightLabel"]</th><th scope="col">@Text["Gold_CostKnowledgeLabel"]</th></tr></thead>
+                            <tbody>
+                            @foreach (var line in preview.Plan)
+                            {
+                                <tr>
+                                    <td data-label="@Text["Gold_LotId"]"><code>@line.AssetLotId.ToString("D")</code></td>
+                                    <td data-label="@Text["Gold_AvailableGross"]">@Model.PresentGross(line.AvailableGrossWeightRawE8).Text / @line.AvailablePieceCount</td>
+                                    <td data-label="@Text["Gold_MovedGrossLabel"]">@Model.PresentGross(line.MovedGrossWeightRawE8).Text / @line.MovedPieceCount</td>
+                                    <td data-label="@Text["Gold_RemainingGrossLabel"]">@Model.PresentGross(line.RemainingGrossWeightRawE8).Text / @line.RemainingPieceCount</td>
+                                    <td data-label="@Text["Gold_PiecesMovementLabel"]">-@line.MovedPieceCount</td>
+                                    <td data-label="@Text["Gold_FineWeightLabel"]">@Model.PresentFineWeight(line.MovedFineWeightGrams)</td>
+                                    <td data-label="@Text["Gold_CostKnowledgeLabel"]"><code>@Model.CostStatusCode(line.CostStatus)</code></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
 
                     <h3>@Text["Gold_RealizedCostTitle"]</h3>
                     <dl class="fact-grid">
@@ -113,19 +115,21 @@
                     @if (preview.Costs.Count > 0)
                     {
                         <h3>@Text["Gold_CostsTitle"]</h3>
-                        <table class="data-table">
-                            <thead><tr><th scope="col">@Text["Gold_CostTypeLabel"]</th><th scope="col">@Text["Gold_CostTreatmentLabel"]</th><th scope="col">@Text["Gold_CostAmountLabel"]</th></tr></thead>
-                            <tbody>
-                            @foreach (var cost in preview.Costs)
-                            {
-                                <tr>
-                                    <td data-label="@Text["Gold_CostTypeLabel"]"><code>@PhysicalGoldCodes.ToCostTypeCode(cost.Type)</code></td>
-                                    <td data-label="@Text["Gold_CostTreatmentLabel"]"><code>@PhysicalGoldCodes.ToTreatmentCode(cost.Treatment)</code></td>
-                                    <td data-label="@Text["Gold_CostAmountLabel"]">@Model.PresentMoney(cost.Amount.MinorUnits, preview.CurrencyCode, preview.MinorUnitDigits).Text</td>
-                                </tr>
-                            }
-                            </tbody>
-                        </table>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th scope="col">@Text["Gold_CostTypeLabel"]</th><th scope="col">@Text["Gold_CostTreatmentLabel"]</th><th scope="col">@Text["Gold_CostAmountLabel"]</th></tr></thead>
+                                <tbody>
+                                @foreach (var cost in preview.Costs)
+                                {
+                                    <tr>
+                                        <td data-label="@Text["Gold_CostTypeLabel"]"><code>@PhysicalGoldCodes.ToCostTypeCode(cost.Type)</code></td>
+                                        <td data-label="@Text["Gold_CostTreatmentLabel"]"><code>@PhysicalGoldCodes.ToTreatmentCode(cost.Treatment)</code></td>
+                                        <td data-label="@Text["Gold_CostAmountLabel"]">@Model.PresentMoney(cost.Amount.MinorUnits, preview.CurrencyCode, preview.MinorUnitDigits).Text</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
                     }
 
                     @if (preview.WarningCodes.Count > 0)
