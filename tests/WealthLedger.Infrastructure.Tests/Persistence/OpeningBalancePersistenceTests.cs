@@ -345,6 +345,68 @@ public sealed class OpeningBalancePersistenceTests
         Assert.Equal(1, await verificationContext.CommandReceipts.CountAsync());
     }
 
+    [Theory]
+    [InlineData("sqlite-late-opening-001", "Synthetic fund opening source.", null)]
+    [InlineData("sqlite-late-opening-001", "Synthetic other source.", typeof(IdempotencyConflictException))]
+    [InlineData("sqlite-late-opening-002", "Synthetic fund opening source.", typeof(OpeningBalanceException))]
+    public async Task OpeningCommittedBetweenLookupAndHistoryRead_ReplaysOnlyTheSameCommand(
+        string lateKey,
+        string lateNote,
+        Type? expectedFailure)
+    {
+        await using var database = await CreateSeededDatabaseAsync();
+        var command = CreateFundCommand();
+        var lateCommand = command with { Note = lateNote };
+        RecordOpeningBalanceResult? winner = null;
+
+        await using var lateContext = database.CreateContext();
+        var late = new RecordOpeningBalanceUseCase(
+            new EfCoreOpeningBalanceReferenceStore(lateContext),
+            new InterleavingEffectiveHistoryStore(
+                new EfCoreOpeningBalanceEffectiveHistoryReadStore(lateContext),
+                async () =>
+                {
+                    await using var context = database.CreateContext();
+                    winner = await CreateUseCase(context).ExecuteAsync(
+                        "sqlite-late-opening-001",
+                        command);
+                }),
+            new EfCoreLedgerPostingStore(lateContext),
+            new EfCoreLedgerTransactionReadStore(lateContext),
+            new FixedTimeProvider(RecordedAtUtc.AddMinutes(1)));
+
+        if (expectedFailure is null)
+        {
+            var result = await late.ExecuteAsync(lateKey, lateCommand);
+
+            Assert.NotNull(winner);
+            Assert.Equal(winner.TransactionId, result.TransactionId);
+            Assert.Equal(winner.AssetLotIds, result.AssetLotIds);
+        }
+        else
+        {
+            var failure = await Assert.ThrowsAsync(
+                expectedFailure,
+                () => late.ExecuteAsync(lateKey, lateCommand));
+
+            Assert.NotNull(winner);
+
+            if (failure is OpeningBalanceException refused)
+            {
+                Assert.Equal(OpeningBalanceErrorCodes.AlreadyExists, refused.ErrorCode);
+                Assert.Equal(winner.TransactionId, refused.RelatedTransactionId);
+            }
+        }
+
+        // Only the winner's opening graph and receipt are retained.
+        await using var verificationContext = database.CreateContext();
+        Assert.Equal(1, await verificationContext.LedgerTransactions.CountAsync());
+        Assert.Equal(1, await verificationContext.TransactionEntries.CountAsync());
+        Assert.Equal(2, await verificationContext.AssetLots.CountAsync());
+        Assert.Equal(2, await verificationContext.LotEntryAllocations.CountAsync());
+        Assert.Equal(1, await verificationContext.CommandReceipts.CountAsync());
+    }
+
     private static async Task<SqliteTestDatabase> CreateSeededDatabaseAsync()
     {
         var database = await SqliteTestDatabase.CreateAsync();
@@ -419,6 +481,24 @@ public sealed class OpeningBalancePersistenceTests
             => Task.FromResult(new OpeningBalanceEffectiveHistory(
                 EffectiveOpeningTransactionId: null,
                 HasOtherEffectiveHistory: false));
+    }
+
+    /// <summary>
+    /// Lets another writer commit after this request's receipt lookup and
+    /// before it reads the effective history of the scope.
+    /// </summary>
+    private sealed class InterleavingEffectiveHistoryStore(
+        IOpeningBalanceEffectiveHistoryReadStore inner,
+        Func<Task> beforeRead)
+        : IOpeningBalanceEffectiveHistoryReadStore
+    {
+        public async Task<OpeningBalanceEffectiveHistory> ReadAsync(
+            OpeningBalanceScope scope,
+            CancellationToken cancellationToken = default)
+        {
+            await beforeRead();
+            return await inner.ReadAsync(scope, cancellationToken);
+        }
     }
 
     private sealed class FixedTimeProvider : TimeProvider

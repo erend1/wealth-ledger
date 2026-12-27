@@ -2,24 +2,32 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Http.HttpResults;
 using WealthLedger.Api.ErrorHandling;
 using WealthLedger.Application.Evidence;
+using WealthLedger.Application.MarketReference;
+using WealthLedger.Application.Valuation;
 
 namespace WealthLedger.Api.Endpoints;
 
 /// <summary>
-/// One privacy-safe operational line per M010 request.
+/// One privacy-safe operational line per request of one milestone's routes.
 /// </summary>
 /// <remarks>
 /// The line carries the route template, an outcome category, the status and
 /// stable error code, an item count, a size class and the duration. It never
 /// carries identities, labels, notes, references, file names, digests,
-/// quantities, cursors, idempotency keys, bodies, SQL or stack traces.
+/// quantities, quotes, sources, amounts, cursors, idempotency keys, bodies,
+/// SQL or stack traces.
 /// </remarks>
-internal sealed class M010RequestLogFilter : IEndpointFilter
+internal abstract class RequestLogFilter : IEndpointFilter
 {
-    internal const string Category = "WealthLedger.Api.M010";
+    private const string ItemCountKey = "WealthLedger.RequestLog.ItemCount";
+    private const string SizeClassKey = "WealthLedger.RequestLog.SizeClass";
 
-    private const string ItemCountKey = "WealthLedger.M010.ItemCount";
-    private const string SizeClassKey = "WealthLedger.M010.SizeClass";
+    private readonly string _area;
+
+    private protected RequestLogFilter(string area)
+    {
+        _area = area;
+    }
 
     public async ValueTask<object?> InvokeAsync(
         EndpointFilterInvocationContext context,
@@ -62,12 +70,7 @@ internal sealed class M010RequestLogFilter : IEndpointFilter
         {
             var (statusCode, errorCode) = ApiExceptionHandler.Describe(exception);
 
-            // Stored bytes that no longer match their digest are a fault to
-            // notice, not a routine refusal, whatever status the caller sees.
-            var outcome = exception is EvidenceException
-            {
-                Category: EvidenceErrorCategory.Integrity
-            }
+            var outcome = IsStoredDataFault(exception)
                 ? "FAILED"
                 : OutcomeOf(statusCode);
 
@@ -89,6 +92,15 @@ internal sealed class M010RequestLogFilter : IEndpointFilter
             _ => "OVER_10_MIB"
         };
 
+    // Stored bytes that no longer match their digest, or stored inputs that
+    // cannot be read or trusted, are a fault to notice, not a routine refusal,
+    // whatever status the caller sees.
+    private static bool IsStoredDataFault(Exception exception)
+        => exception is EvidenceException { Category: EvidenceErrorCategory.Integrity }
+            or MarketObservationPersistenceException
+            or ValuationException { Category: ValuationErrorCategory.Unavailable }
+            or StoredDataUnavailableException;
+
     private static string OutcomeOf(int statusCode)
         => statusCode switch
         {
@@ -97,7 +109,7 @@ internal sealed class M010RequestLogFilter : IEndpointFilter
             _ => "FAILED"
         };
 
-    private static void Write(
+    private void Write(
         HttpContext httpContext,
         string outcome,
         int statusCode,
@@ -115,11 +127,12 @@ internal sealed class M010RequestLogFilter : IEndpointFilter
             (long)Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
         var logger = httpContext.RequestServices
             .GetRequiredService<ILoggerFactory>()
-            .CreateLogger(Category);
+            .CreateLogger($"WealthLedger.Api.{_area}");
 
         logger.Log(
             outcome == "FAILED" ? LogLevel.Warning : LogLevel.Information,
-            "M010 request completed for route {Route} with outcome {Outcome}, status {StatusCode}, code {ErrorCode}, item count {ItemCount}, size class {SizeClass}, and duration {DurationMilliseconds} ms.",
+            "{Area} request completed for route {Route} with outcome {Outcome}, status {StatusCode}, code {ErrorCode}, item count {ItemCount}, size class {SizeClass}, and duration {DurationMilliseconds} ms.",
+            _area,
             route,
             outcome,
             statusCode,
@@ -129,3 +142,7 @@ internal sealed class M010RequestLogFilter : IEndpointFilter
             durationMilliseconds);
     }
 }
+
+internal sealed class M010RequestLogFilter() : RequestLogFilter("M010");
+
+internal sealed class M011RequestLogFilter() : RequestLogFilter("M011");

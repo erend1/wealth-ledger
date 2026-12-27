@@ -88,8 +88,8 @@ public sealed class MarketObservationException : Exception
 }
 
 /// <summary>
-/// Market observation storage failed, or a stored revision has an unsupported
-/// shape.
+/// Market observation storage failed, or a stored revision or currency code
+/// has an unsupported shape.
 /// </summary>
 public sealed class MarketObservationPersistenceException : Exception
 {
