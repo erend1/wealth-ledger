@@ -146,6 +146,49 @@ public sealed class ValuationApiTests
     }
 
     [Fact]
+    public async Task NegativeHolding_KeepsItsSignAndWarning()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = factory.CreateClient();
+        var setup = factory.ReadySetup;
+
+        // The purchase spends 250.00 TRY that no recorded contribution funded.
+        await M010ApiTestData.PostAsync<RecordFundPurchaseResponse>(
+            client,
+            "/api/ledger/fund-purchases",
+            new RecordFundPurchaseRequest(
+                setup.HouseholdId,
+                setup.PortfolioId,
+                setup.AccountId,
+                setup.FundAssetId,
+                setup.CashAssetId,
+                FundQuantityRawE8: 125_000_000,
+                ExecutedUnitPriceRawE8: 200 * Unit,
+                PriceCurrencyCode: "TRY",
+                CashConsiderationMinorUnits: 25_000,
+                CashConsiderationCurrencyCode: "TRY",
+                M010ApiTestData.FundDate,
+                ExternalReference: "SYNTH-FUND-001",
+                Note: "Synthetic unfunded purchase."));
+        await Data.ObserveAsync(factory, client, Data.FundNav(factory), 210 * Unit);
+
+        var result = await ValueAsync(factory, client, AsOf);
+
+        Assert.Equal(("COMPLETE", 1_250L), (result.CompletenessCode, result.TotalMinorUnits));
+        Assert.Equal(
+            new (string, long, long?, string)[]
+            {
+                ("SYNTHETIC_CASH", -250 * Unit, -25_000, "NEGATIVE_QUANTITY"),
+                ("SYNTHETIC_FUND", 125_000_000, 26_250, "")
+            },
+            result.Lines.Select(line => (
+                line.AssetCode,
+                line.QuantityRawE8,
+                line.AmountMinorUnits,
+                string.Join(',', line.WarningCodes))));
+    }
+
+    [Fact]
     public async Task InvalidRequestsAndUnknownScopes_AreSanitizedRefusals()
     {
         using var factory = new WealthLedgerApiFactory();
@@ -218,6 +261,10 @@ public sealed class ValuationApiTests
     [InlineData(
         "DROP TRIGGER TR_MarketObservation_PreventUpdate; UPDATE MarketObservation SET PriceE8 = -1;",
         "VALUATION_INPUT_INCONSISTENT")]
+    [InlineData(
+        "UPDATE Currency SET Code = 'T1Y'; UPDATE Household SET BaseCurrencyCode = 'T1Y';",
+        "VALUATION_INPUT_INCONSISTENT")]
+    [InlineData("UPDATE Asset SET BaseCurrencyCode = 'T1Y';", "VALUATION_INPUT_INCONSISTENT")]
     public async Task UntrustworthyInputs_GiveAnOperationalCodeAndNoResult(
         string damage,
         string code)
@@ -236,8 +283,9 @@ public sealed class ValuationApiTests
                 code,
                 null,
                 null,
-                "PRIVATE_CODE", "no such table", "MarketObservation"));
+                "PRIVATE_CODE", "T1Y", "no such table", "MarketObservation"));
         AssertLoggedAsFailed(factory, code);
+        Data.AssertNoStorageInternalsLogged(factory);
     }
 
     [Fact]

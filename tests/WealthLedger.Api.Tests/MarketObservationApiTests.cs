@@ -468,11 +468,49 @@ public sealed class MarketObservationApiTests
                 "PRIVATE_CODE", "no such table", "MarketObservation");
         }
 
+        Data.AssertNoStorageInternalsLogged(factory);
+
         Assert.Contains(
             factory.Logs.Messages,
             line => line.Contains(
                 "M011 request completed for route /api/households/{householdId:guid}/market-observations with outcome FAILED, status 409, code MARKET_OBSERVATION_DATA_UNAVAILABLE",
                 StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task MalformedStoredCurrency_IsNotBlamedOnTheRequest()
+    {
+        using var factory = new WealthLedgerApiFactory();
+        using var client = factory.CreateClient();
+        var route = Data.Observations(factory);
+        await Data.DamageAsync(
+            factory,
+            "UPDATE Currency SET Code = 'T1Y'; UPDATE Household SET BaseCurrencyCode = 'T1Y';");
+
+        foreach (var (target, body) in new (string, object?)[]
+                 {
+                     ($"{route}?seriesKind=PHYSICAL_GOLD_BID_ASK", null),
+                     (route, Data.Record(Data.Gold))
+                 })
+        {
+            await Data.AssertRefusedAsync(
+                client,
+                target,
+                HttpStatusCode.Conflict,
+                "MARKET_OBSERVATION_DATA_UNAVAILABLE",
+                body,
+                null,
+                "T1Y");
+        }
+
+        Assert.Equal((0, 0), await Data.CountAsync(factory));
+        Assert.Equal(
+            2,
+            factory.Logs.Messages.Count(
+                line => line.Contains(
+                    "/market-observations with outcome FAILED, status 409, code MARKET_OBSERVATION_DATA_UNAVAILABLE",
+                    StringComparison.Ordinal)));
+        Data.AssertNoStorageInternalsLogged(factory);
     }
 
     [Theory]
