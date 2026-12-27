@@ -427,11 +427,12 @@ reconciliation runs from a staged backup.
 
 The first M011 command adds the 010 -> 011 -> 010 -> 011 migration round trip and
 compares the schema of a fresh and an upgraded database. The second runs the
-whole upgrade through the real operations program and host: a migration 010 database, `database migrate` with its verified
-pre-migration package, market observations and valuations on the migrated host,
-`backup create`, `backup verify`, `restore stage`, and a fresh host over the
-staged copy. It compares every row outside the market tables before and after
-the migration and the restore.
+whole upgrade through the real operations program and host: a migration 010
+database, `database migrate` with its verified pre-migration package, market
+observations and valuations on the migrated host, `backup create`,
+`backup verify`, `restore stage`, and a fresh host over the staged copy. It
+compares every row outside the market tables before and after the migration and
+the restore.
 
 `docs/PROJECT_STATE.md` records the current verified checkpoint, its test
 counts, and its migration chain; `CHANGELOG.md` and the milestone verification

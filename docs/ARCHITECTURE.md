@@ -136,9 +136,9 @@ Every Razor Page declares its accepted startup mode and whether it supports
 POST. A centralized convention and middleware deny undeclared or mode-
 inappropriate pages. Setup mutations and the Ready pages that record, correct
 or reconcile are antiforgery-protected and use Post/Redirect/Get; every other
-Ready page is a read-only GET. All required assets are local,
-and the UI emits the restrictive CSP and related security headers recorded by
-ADR-008. See ADR-008 for the accepted topology and rejected alternatives.
+Ready page is a read-only GET. All required assets are local, and the UI emits
+the restrictive CSP and related security headers recorded by ADR-008. See
+ADR-008 for the accepted topology and rejected alternatives.
 
 ### Future agent integration
 

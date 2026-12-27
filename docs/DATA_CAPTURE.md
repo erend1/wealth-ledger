@@ -341,8 +341,8 @@ A household, series and effective date hold one observation. To correct it,
 replace its current revision with a reason (1-256 characters). To retract it
 without a substitute, withdraw it with a reason; a later replacement can
 restore it. For a wrong series or date, withdraw the wrong observation and
-record the right one as two commands. Every earlier revision stays readable. Do not overwrite a
-historical quote merely because a newer quote exists.
+record the right one as two commands. Every earlier revision stays readable. Do
+not overwrite a historical quote merely because a newer quote exists.
 
 Keep account numbers, credentials and other private material out of the source
 label, reference and reason.
