@@ -179,7 +179,25 @@ public sealed class EfCoreMarketObservationReadStore : IMarketObservationReadSto
     }
 
     private static CurrencyCode? ToCurrency(string? code)
-        => code is null ? null : new CurrencyCode(code);
+        => code is null ? null : ToStoredCurrency(code);
+
+    /// <summary>
+    /// Fails closed on a malformed stored code. A plain argument error would
+    /// blame the caller's request for it.
+    /// </summary>
+    internal static CurrencyCode ToStoredCurrency(string code)
+    {
+        try
+        {
+            return new CurrencyCode(code);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new MarketObservationPersistenceException(
+                "A stored currency code has an unsupported shape.",
+                exception);
+        }
+    }
 
     private static DateTimeOffset ToUtc(DateTime value)
         => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
