@@ -19,7 +19,9 @@ namespace WealthLedger.Infrastructure.Persistence;
 /// Two checks run inside the write transaction rather than before it, because
 /// both answer questions that another writer could change in between:
 /// whether the reviewed FIFO plan is still the plan, and whether the resulting
-/// cash position goes negative without an explanation.
+/// cash position goes negative without an explanation. Before either check
+/// refuses, the receipt is looked up again, because the other writer may have
+/// been this same command.
 /// </remarks>
 public sealed partial class EfCoreLedgerPostingStore
 {
@@ -119,40 +121,51 @@ public sealed partial class EfCoreLedgerPostingStore
                 await _dbContext.Database.BeginTransactionAsync(
                     cancellationToken);
 
-            if (recheckPlanAsync is not null)
-            {
-                var planStatus =
-                    await recheckPlanAsync(cancellationToken);
+            var checkedStatus =
+                recheckPlanAsync is null
+                    ? FundSaleCommitStatus.Committed
+                    : await recheckPlanAsync(cancellationToken);
 
-                if (planStatus != FundSaleCommitStatus.Committed)
-                {
-                    /*
-                     * Nothing has been written yet, so abandoning the
-                     * transaction here leaves no partial trade behind.
-                     */
-                    await databaseTransaction.RollbackAsync(
-                        cancellationToken);
-
-                    _dbContext.ChangeTracker.Clear();
-
-                    return new FundSaleCommitResult(planStatus, null);
-                }
-            }
-
-            if (!hasExplanatoryNote
+            if (checkedStatus == FundSaleCommitStatus.Committed
+                && !hasExplanatoryNote
                 && await WouldOverdrawCashAsync(
                     scope,
                     transaction,
                     cancellationToken))
             {
+                checkedStatus =
+                    FundSaleCommitStatus.NegativeCashNoteRequired;
+            }
+
+            if (checkedStatus != FundSaleCommitStatus.Committed)
+            {
+                /*
+                 * A writer with the same key may have committed after the
+                 * caller's own receipt lookup and used these lots or this
+                 * cash. Its receipt is then returned instead of the refusal,
+                 * and the caller tells a replay from a key reused for other
+                 * content. This transaction holds the write lock, so the
+                 * answer cannot change before it ends.
+                 */
+                var recorded =
+                    await FindReceiptAsync(
+                        receipt.Scope,
+                        cancellationToken);
+
+                /*
+                 * Nothing has been written yet, so abandoning the
+                 * transaction here leaves no partial trade behind.
+                 */
                 await databaseTransaction.RollbackAsync(
                     cancellationToken);
 
                 _dbContext.ChangeTracker.Clear();
 
-                return new FundSaleCommitResult(
-                    FundSaleCommitStatus.NegativeCashNoteRequired,
-                    null);
+                return recorded is null
+                    ? new FundSaleCommitResult(checkedStatus, null)
+                    : new FundSaleCommitResult(
+                        FundSaleCommitStatus.AlreadyRecorded,
+                        recorded);
             }
 
             AddGraph(graph);
