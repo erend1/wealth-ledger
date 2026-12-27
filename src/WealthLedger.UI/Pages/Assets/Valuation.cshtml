@@ -1,0 +1,282 @@
+@page "/assets/valuation"
+@model WealthLedger.UI.Pages.Assets.ValuationModel
+@inject UiText Text
+@{
+    Layout = "/Pages/Shared/_ShellLayout.cshtml";
+    ViewData["Title"] = Text["Valuation_Title"];
+    ViewData["ActiveNavigation"] = "Assets";
+    var result = Model.Result;
+}
+
+<article class="flow" aria-labelledby="valuation-heading">
+    <header class="page-heading">
+        <p class="eyebrow">@Text["Assets_Eyebrow"]</p>
+        <h1 id="valuation-heading">@Text["Valuation_Title"]</h1>
+        <p class="lede">@Text["Valuation_Introduction"]</p>
+        <div class="action-row">
+            <a class="card-link" asp-page="/Assets/Observations">@Text["Assets_ObservationsLink"]</a>
+            <a class="card-link" asp-page="/Assets/Index">@Text["Assets_StartOverLink"]</a>
+        </div>
+    </header>
+
+    @if (Model.HasPageState)
+    {
+        <partial name="_MarketReferenceState" model="Model" />
+    }
+    else
+    {
+        <partial name="_ValidationSummary" />
+        <partial name="_ScopeChoicesNotice" model="Model.Choices" />
+
+        <form class="filter-panel flow"
+              method="get"
+              action="@Url.Page("/Assets/Valuation")"
+              aria-labelledby="valuation-filter-heading">
+            <h2 id="valuation-filter-heading">@Text["Valuation_FilterHeading"]</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="asOf">@Text["Assets_AsOfLabel"]</label>
+                    <input id="asOf"
+                           name="asOf"
+                           type="date"
+                           required
+                           max="@Model.Today"
+                           aria-describedby="asOf-help"
+                           value="@Model.Filters.AsOf" />
+                    <p class="help" id="asOf-help">@Text["Valuation_AsOfHelp"]</p>
+                </div>
+                <partial name="_ScopeSelect" model="Model.PortfolioSelect" />
+            </div>
+            <div class="action-row">
+                <button class="button" type="submit">@Text["Valuation_Submit"]</button>
+            </div>
+        </form>
+
+        @if (Model.RefusalTitleKey is not null)
+        {
+            <section class="summary-card summary-card--warning flow" role="alert">
+                <h2>@Text[Model.RefusalTitleKey]</h2>
+                <p>@Text[Model.RefusalExplanationKey!]</p>
+            </section>
+        }
+
+        @if (result is not null)
+        {
+            <section class="flow" aria-labelledby="valuation-result-heading">
+                <h2 id="valuation-result-heading">@string.Format(Text["Valuation_ResultHeading"], result.AsOf.Text)</h2>
+                <p class="muted">@Text["Valuation_IndicativeNotice"]</p>
+
+                <div class="summary-card flow">
+                    <p>
+                        <span class="status-badge status-badge--@result.Completeness.Modifier"
+                              data-state="@result.Completeness.Code">@result.Completeness.Text</span>
+                    </p>
+                    @if (result.KnownSubtotal is not null)
+                    {
+                        <p><strong>@Text["Valuation_NoTotal"]</strong></p>
+                    }
+                    else if (result.Total is null)
+                    {
+                        <p><strong>@Text["Valuation_UnavailableNotice"]</strong></p>
+                    }
+                    <dl class="fact-grid">
+                        @if (result.Total is not null)
+                        {
+                            <div>
+                                <dt>@Text["Valuation_TotalLabel"]</dt>
+                                <dd class="quantity-figure">@result.Total.Text</dd>
+                            </div>
+                        }
+                        @if (result.KnownSubtotal is not null)
+                        {
+                            <div>
+                                <dt>@Text["Valuation_KnownSubtotalLabel"]</dt>
+                                <dd class="quantity-figure">@result.KnownSubtotal.Text</dd>
+                            </div>
+                        }
+                        <div>
+                            <dt>@Text["Valuation_ScopeLabel"]</dt>
+                            <dd>@result.ScopeName</dd>
+                        </div>
+                    </dl>
+                    @if (result.SubtotalNotice is not null)
+                    {
+                        <p>@result.SubtotalNotice</p>
+                    }
+                    @if (result.IsEmpty)
+                    {
+                        <p>@Text["Valuation_EmptyNotice"]</p>
+                    }
+                </div>
+
+                @if (result.HasNegativeQuantity)
+                {
+                    <section class="summary-card summary-card--warning" role="note">
+                        <p>@Text["Valuation_NegativeNotice"]</p>
+                    </section>
+                }
+
+                @if (result.Lines.Count > 0)
+                {
+                    <h3 id="valuation-lines-heading">@Text["Valuation_LinesHeading"]</h3>
+                    <ul class="entry-list" aria-labelledby="valuation-lines-heading">
+                        @foreach (var line in result.Lines)
+                        {
+                            <li class="entry-card flow" data-asset="@line.AssetCode">
+                                <h4>@line.AssetName <code>@line.AssetCode</code></h4>
+                                <p class="context-line">
+                                    @line.AssetType.Text
+                                    @if (line.IsInactive)
+                                    {
+                                        <text> — @Text["Scope_InactiveMarker"]</text>
+                                    }
+                                </p>
+                                <dl class="fact-grid">
+                                    <div>
+                                        <dt>@Text["Valuation_QuantityLabel"]</dt>
+                                        <dd>@line.Quantity.Text</dd>
+                                    </div>
+                                    @if (line.FineWeight is not null)
+                                    {
+                                        <div>
+                                            <dt>@Text["Valuation_FineWeightLabel"]</dt>
+                                            <dd>@line.FineWeight</dd>
+                                        </div>
+                                    }
+                                    <div>
+                                        <dt>@Text["Valuation_AmountLabel"]</dt>
+                                        <dd class="quantity-figure">@(line.Amount?.Text ?? Text["Valuation_LineUnavailable"])</dd>
+                                    </div>
+                                </dl>
+                                @if (line.AmountNote is not null)
+                                {
+                                    <p class="muted">@line.AmountNote</p>
+                                }
+                                @if (line.Warning is not null)
+                                {
+                                    <p class="state-text state-text--unavailable" data-warning>
+                                        @Text["Valuation_NegativeLine"]: @line.Warning
+                                    </p>
+                                }
+                                @if (line.Issues.Count > 0)
+                                {
+                                    <ul class="plain-list" aria-label="@Text["Valuation_IssuesLabel"]">
+                                        @foreach (var issue in line.Issues)
+                                        {
+                                            <li data-issue="@issue.Code">
+                                                <span class="state-text state-text--unavailable">@issue.Text</span>
+                                                @if (issue.RecordSeriesToken is not null)
+                                                {
+                                                    <a class="card-link"
+                                                       asp-page="/Assets/NewObservation"
+                                                       asp-route-series="@issue.RecordSeriesToken"
+                                                       asp-route-date="@Model.AsOfDate"
+                                                       aria-label="@Text["Valuation_RecordLink"] · @line.AssetName · @issue.Text">
+                                                        @Text["Valuation_RecordLink"]
+                                                    </a>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                                @foreach (var use in new[] { line.Price, line.Fx })
+                                {
+                                    if (use is null)
+                                    {
+                                        continue;
+                                    }
+
+                                    <h5>@use.Heading</h5>
+                                    <dl class="fact-grid">
+                                        @foreach (var leg in use.Quote)
+                                        {
+                                            <div>
+                                                <dt>@leg.Label</dt>
+                                                <dd>@leg.Value.Text</dd>
+                                            </div>
+                                        }
+                                        <div>
+                                            <dt>@Text["MarketObservation_EffectiveDateLabel"]</dt>
+                                            <dd>@use.EffectiveDate.Text</dd>
+                                        </div>
+                                        <div>
+                                            <dt>@Text["Valuation_AgeLabel"]</dt>
+                                            <dd>@use.Age</dd>
+                                        </div>
+                                        <div>
+                                            <dt>@Text["Valuation_FreshnessLabel"]</dt>
+                                            <dd>
+                                                <span class="status-badge status-badge--@use.Freshness.Modifier"
+                                                      data-state="@use.Freshness.Code">@use.Freshness.Text</span>
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt>@Text["MarketObservation_SourceFactLabel"]</dt>
+                                            <dd>@use.SourceLabel <code>@use.SourceCode</code></dd>
+                                        </div>
+                                    </dl>
+                                    <p>
+                                        <a class="card-link"
+                                           asp-page="/Assets/Observation"
+                                           asp-route-observationId="@use.ObservationId"
+                                           aria-label="@Text["Valuation_ObservationLink"] · @line.AssetName · @use.Heading">
+                                            @Text["Valuation_ObservationLink"]
+                                        </a>
+                                    </p>
+                                }
+                                <details class="technical-details">
+                                    <summary>@Text["Common_TechnicalDetails"]</summary>
+                                    <dl class="fact-grid">
+                                        <div>
+                                            <dt>@Text["Assets_RawQuantityLabel"]</dt>
+                                            <dd><code>@line.QuantityRawE8</code></dd>
+                                        </div>
+                                        @if (line.AmountMinorUnits is not null)
+                                        {
+                                            <div>
+                                                <dt>@Text["Valuation_RawAmountLabel"]</dt>
+                                                <dd><code>@line.AmountMinorUnits</code></dd>
+                                            </div>
+                                        }
+                                        @if (line.Price is not null || line.Fx is not null)
+                                        {
+                                            <div>
+                                                <dt>@Text["Valuation_ObservationIdsLabel"]</dt>
+                                                <dd>
+                                                    <code class="technical-id">@line.Price?.ObservationId</code>
+                                                    <code class="technical-id">@line.Fx?.ObservationId</code>
+                                                </dd>
+                                            </div>
+                                        }
+                                    </dl>
+                                </details>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <details class="technical-details">
+                    <summary>@Text["Common_TechnicalDetails"]</summary>
+                    <dl class="fact-grid">
+                        <div>
+                            <dt>@Text["Valuation_CompletenessLabel"]</dt>
+                            <dd><code>@result.Completeness.Code</code></dd>
+                        </div>
+                        <div>
+                            <dt>@Text["Valuation_DerivedAtLabel"]</dt>
+                            <dd aria-label="@result.DerivedAt.AssistiveText">@result.DerivedAt.Text</dd>
+                        </div>
+                        <div>
+                            <dt>@Text["Valuation_MethodLabel"]</dt>
+                            <dd><code>@result.MethodCode</code></dd>
+                        </div>
+                        <div>
+                            <dt>@Text["Valuation_FreshnessPolicyLabel"]</dt>
+                            <dd><code>@result.FreshnessCode</code></dd>
+                        </div>
+                    </dl>
+                </details>
+            </section>
+        }
+    }
+</article>
