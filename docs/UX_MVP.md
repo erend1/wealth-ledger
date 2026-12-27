@@ -721,10 +721,11 @@ visit derives nothing. Every value is derived on request and stored nowhere.
 | Unavailable | Neither |
 
 - Each line shows its quantity, its value or the reasons it has none, and the
-  price and rate used with their dates, ages and sources.
+  price and rate found with their dates, ages and sources. They are called
+  used only when the line has a value.
 - A quote more than seven days old stays visible but gives no value. A missing
   or stale quote links to the form that records it.
 - Gold is valued at the bid; the ask is shown as information.
 - A negative historical quantity is flagged and keeps its sign.
-- Values are marks from recorded quotes. They exclude spreads, transaction
-  costs and lot premiums, and are not a sale offer, cost basis or return.
+- Values are marks from recorded quotes. They exclude execution costs and lot
+  premiums, and are not a sale offer, cost basis or return.

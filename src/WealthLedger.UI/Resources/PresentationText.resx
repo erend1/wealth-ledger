@@ -2456,6 +2456,8 @@
   <data name="Valuation_BaseCashNote" xml:space="preserve"><value>Ana para biriminde nakit; fiyat veya kur gerekmez.</value></data>
   <data name="Valuation_PriceHeading" xml:space="preserve"><value>Kullanılan fiyat</value></data>
   <data name="Valuation_FxHeading" xml:space="preserve"><value>Kullanılan kur</value></data>
+  <data name="Valuation_PriceFoundHeading" xml:space="preserve"><value>Bulunan fiyat</value></data>
+  <data name="Valuation_FxFoundHeading" xml:space="preserve"><value>Bulunan kur</value></data>
   <data name="Valuation_BidUsedLabel" xml:space="preserve"><value>Alış (değerlemede kullanıldı)</value></data>
   <data name="Valuation_AskInfoLabel" xml:space="preserve"><value>Satış (yalnızca bilgi)</value></data>
   <data name="Valuation_AgeLabel" xml:space="preserve"><value>Geçen süre</value></data>
@@ -2466,7 +2468,6 @@
   <data name="Valuation_UnavailableTitle" xml:space="preserve"><value>Değerleme şu anda hesaplanamıyor</value></data>
   <data name="Valuation_NotFoundTitle" xml:space="preserve"><value>Seçilen kapsam bulunamadı</value></data>
   <data name="Valuation_TooLargeTitle" xml:space="preserve"><value>Kapsam çok büyük</value></data>
-  <data name="MarketObservation_StateLabel" xml:space="preserve"><value>Durum</value></data>
   <data name="MarketObservation_RevisionKindLabel" xml:space="preserve"><value>Kayıt türü</value></data>
   <data name="MarketObservation_CaptureMethodLabel" xml:space="preserve"><value>Kayıt yöntemi</value></data>
   <data name="MarketObservation_SourceReferenceFactLabel" xml:space="preserve"><value>Kaynak referansı</value></data>

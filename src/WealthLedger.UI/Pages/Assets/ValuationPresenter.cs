@@ -57,7 +57,10 @@ public sealed record ValuationIssueDisplay(
     string Code,
     string? RecordSeriesToken);
 
-/// <summary>The observation one leg of a line used, also when it is stale.</summary>
+/// <summary>
+/// The observation found for one leg of a line. It counts as used only when the
+/// line has an amount.
+/// </summary>
 public sealed record ObservationUseDisplay(
     Guid ObservationId,
     string Heading,
@@ -141,7 +144,10 @@ public sealed class ValuationPresenter
     private ValuationLineDisplay PresentLine(
         ValuationLine line,
         DatedValuation valuation)
-        => new(
+    {
+        var isValued = line.AmountMinorUnits is not null;
+
+        return new(
             line.AssetId,
             line.AssetName,
             line.AssetCode,
@@ -167,10 +173,17 @@ public sealed class ValuationPresenter
                 : string.Join(
                     " ",
                     line.WarningCodes.Select(code => _values.ValuationWarning(code).Text)),
-            PresentUse(line.Price, "Valuation_PriceHeading"),
-            PresentUse(line.Fx, "Valuation_FxHeading"),
+            PresentUse(
+                line.Price,
+                isValued ? "Valuation_PriceHeading" : "Valuation_PriceFoundHeading",
+                isValued),
+            PresentUse(
+                line.Fx,
+                isValued ? "Valuation_FxHeading" : "Valuation_FxFoundHeading",
+                isValued),
             line.QuantityRawE8,
             line.AmountMinorUnits);
+    }
 
     private DisplayValue? Money(long? minorUnits, DatedValuation valuation)
         => minorUnits is long amount
@@ -196,7 +209,8 @@ public sealed class ValuationPresenter
 
     private ObservationUseDisplay? PresentUse(
         ValuationObservation? use,
-        string headingKey)
+        string headingKey,
+        bool isValued)
     {
         if (use is null)
         {
@@ -211,7 +225,7 @@ public sealed class ValuationPresenter
             _observations.PresentQuote(
                 use.Series,
                 use.Quote,
-                "Valuation_BidUsedLabel",
+                isValued ? "Valuation_BidUsedLabel" : "MarketObservation_BidFactLabel",
                 "Valuation_AskInfoLabel"),
             _values.BusinessDate(use.EffectiveDate),
             use.AgeDays == 0

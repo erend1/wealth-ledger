@@ -103,6 +103,7 @@ public sealed class ValuationPresentationTests
             issues: ValuationIssueCodes.FxStale));
 
         Assert.Null(line.Amount);
+        Assert.Equal(("Bulunan fiyat", "Bulunan kur"), (line.Price!.Heading, line.Fx!.Heading));
         Assert.Equal(
             ("10 USD / pay", "7 gün", "Güncel", "matched"),
             (line.Price!.Quote[0].Value.Text, line.Price.Age, line.Price.Freshness.Text, line.Price.Freshness.Modifier));
@@ -113,6 +114,33 @@ public sealed class ValuationPresentationTests
         Assert.Equal(
             ("Kur 7 günden eski; değerlemede kullanılmadı", "FX_RATE:USD"),
             (line.Issues[0].Text, line.Issues[0].RecordSeriesToken));
+    }
+
+    [Fact]
+    public void Present_AStaleGoldQuoteIsNeverCalledUsed()
+    {
+        var line = Line(Gold(null, fineWeight: 18.32m) with
+        {
+            Price = GoldQuote(ageDays: 8),
+            IssueCodes = [ValuationIssueCodes.PriceStale]
+        });
+
+        Assert.Equal("Bulunan fiyat", line.Price!.Heading);
+        Assert.Equal(
+            ["Alış", "Satış (yalnızca bilgi)"],
+            line.Price.Quote.Select(leg => leg.Label));
+        Assert.Equal("Fiyat 7 günden eski; değerlemede kullanılmadı", line.Issues[0].Text);
+    }
+
+    [Fact]
+    public void Present_AValuedLineCallsBothLegsUsed()
+    {
+        var line = Line(Equity(
+            345_00,
+            price: Use(EquityClose, 10 * Unit, ageDays: 1),
+            fx: Use(DollarRate, 34_50000000, ageDays: 0)));
+
+        Assert.Equal(("Kullanılan fiyat", "Kullanılan kur"), (line.Price!.Heading, line.Fx!.Heading));
     }
 
     [Fact]
@@ -186,14 +214,7 @@ public sealed class ValuationPresentationTests
     {
         var line = Line(Gold(91_600_00, fineWeight: 18.32m) with
         {
-            Price = Use(
-                MarketSeries.Create(MarketSeriesKind.PhysicalGoldBidAsk),
-                MarketQuote.Create(
-                    MarketQuoteUnit.FineGram,
-                    CurrencyCode.TRY,
-                    bidRawE8: 5_000 * Unit,
-                    askRawE8: 5_100 * Unit),
-                ageDays: 0)
+            Price = GoldQuote(ageDays: 0)
         });
 
         Assert.Equal(("20 gram", "18,32 gram saf altın"), (line.Quantity.Text, line.FineWeight));
@@ -270,6 +291,16 @@ public sealed class ValuationPresentationTests
             QuantityRawE8 = 20 * Unit,
             FineWeightGrams = fineWeight
         };
+
+    private static ValuationObservation GoldQuote(int ageDays)
+        => Use(
+            MarketSeries.Create(MarketSeriesKind.PhysicalGoldBidAsk),
+            MarketQuote.Create(
+                MarketQuoteUnit.FineGram,
+                CurrencyCode.TRY,
+                bidRawE8: 5_000 * Unit,
+                askRawE8: 5_100 * Unit),
+            ageDays);
 
     private static ValuationLine Asset(
         AssetType type,

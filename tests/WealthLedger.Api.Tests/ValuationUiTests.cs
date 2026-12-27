@@ -107,6 +107,9 @@ public sealed class ValuationUiTests
         stale.HasFact("Değer", "Değerlenemedi");
         stale.HasFact("Fiyat", "210 TRY / fon birimi");
         stale.HasFact("Geçen süre", "8 gün");
+        Assert.Contains("Kullanılan fiyat", fund.Html);
+        Assert.Contains("Bulunan fiyat", stale.Html);
+        Assert.DoesNotContain("Kullanılan", stale.Html);
         Assert.Contains($"href=\"{observation}\"", stale.Raw);
 
         var replacement = await Ui.ReplaceAsync(client, observation, "0,00000001");
