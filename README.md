@@ -120,10 +120,16 @@ startup and never promotes itself dynamically:
    operation.
 4. After the completion page, restart once more and open
    `http://127.0.0.1:54876/`. `Ready` exposes Today, Ledger search and
-   transaction explanations, derived Assets inventory, Reconcile evidence and
-   reconciliation, read-only Settings, and the dedicated M007-M009 opening,
+   transaction explanations, derived Assets inventory with market observations
+   and dated valuation, Reconcile evidence and reconciliation, read-only Settings, and the dedicated M007-M009 opening,
    contribution, Fund and physical-gold workflows under Record. Setup routes
    now return 404.
+
+To value holdings, open Assets and then the market observations page. Pick a
+series, record a price or rate with its date and source, and choose a date on
+the valuation page. A mistake is corrected by replacing or withdrawing the
+record; nothing is edited. Prices are entered by hand, because the application
+contacts no market data provider.
 
 An unsafe path, incompatible or migration-required database, failed integrity
 check, partial workspace, or other non-recoverable startup classification shows

@@ -1,0 +1,123 @@
+@page "/assets/observations"
+@model WealthLedger.UI.Pages.Assets.ObservationsModel
+@inject UiText Text
+@{
+    Layout = "/Pages/Shared/_ShellLayout.cshtml";
+    ViewData["Title"] = Text["MarketObservations_Title"];
+    ViewData["ActiveNavigation"] = "Assets";
+}
+
+<article class="flow" aria-labelledby="observations-heading">
+    <header class="page-heading">
+        <p class="eyebrow">@Text["Assets_Eyebrow"]</p>
+        <h1 id="observations-heading">@Text["MarketObservations_Title"]</h1>
+        <p class="lede">@Text["MarketObservations_Introduction"]</p>
+        <div class="action-row">
+            <a class="card-link" asp-page="/Assets/NewObservation" asp-route-series="@Model.Selected?.Token">
+                @Text["MarketObservations_RecordLink"]
+            </a>
+            <a class="card-link" asp-page="/Assets/Valuation">@Text["Assets_ValuationLink"]</a>
+            <a class="card-link" asp-page="/Assets/Index">@Text["Assets_StartOverLink"]</a>
+        </div>
+    </header>
+
+    @if (Model.HasPageState)
+    {
+        <partial name="_MarketReferenceState" model="Model" />
+    }
+    else
+    {
+        <partial name="_ValidationSummary" />
+        <partial name="_ScopeChoicesNotice" model="Model.Choices" />
+        <partial name="_SeriesPicker" model="Model.Picker" />
+
+        @if (Model.Selected is not null)
+        {
+            <section class="flow" aria-labelledby="history-heading">
+                <h2 id="history-heading">@Text["MarketObservations_HistoryHeading"]</h2>
+                <p class="context-line">
+                    @Model.Selected.Kind · <strong>@Model.Selected.Name</strong>
+                    @if (Model.Selected.Code is not null)
+                    {
+                        <code>@Model.Selected.Code</code>
+                    }
+                    · @Model.Selected.QuoteBasis
+                    @if (Model.Selected.IsInactive)
+                    {
+                        <text> — @Text["Scope_InactiveMarker"]</text>
+                    }
+                </p>
+
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="summary-card flow" role="status">
+                        <p><strong>@Text["MarketObservations_EmptyTitle"]</strong></p>
+                        <p>@Text["MarketObservations_EmptyExplanation"]</p>
+                    </div>
+                }
+                else
+                {
+                    <ol class="entry-list">
+                        @foreach (var row in Model.Rows)
+                        {
+                            <li class="entry-card flow">
+                                <h3>
+                                    <a asp-page="/Assets/Observation"
+                                       asp-route-observationId="@row.ObservationId">
+                                        @row.EffectiveDate.Text · @row.RevisionKind.Text
+                                    </a>
+                                </h3>
+                                <p>
+                                    <span class="status-badge status-badge--@row.State.Modifier"
+                                          data-state="@row.State.Code">@row.State.Text</span>
+                                </p>
+                                @if (row.NoQuoteNote is not null)
+                                {
+                                    <p class="muted">@row.NoQuoteNote</p>
+                                }
+                                <dl class="fact-grid">
+                                    @foreach (var leg in row.Quote)
+                                    {
+                                        <div>
+                                            <dt>@leg.Label</dt>
+                                            <dd>@leg.Value.Text</dd>
+                                        </div>
+                                    }
+                                    @if (row.SourceLabel is not null)
+                                    {
+                                        <div>
+                                            <dt>@Text["MarketObservation_SourceFactLabel"]</dt>
+                                            <dd>@row.SourceLabel <code>@row.SourceCode</code></dd>
+                                        </div>
+                                    }
+                                    @if (row.Reason is not null)
+                                    {
+                                        <div>
+                                            <dt>@Text["MarketObservation_ReasonLabel"]</dt>
+                                            <dd>@row.Reason</dd>
+                                        </div>
+                                    }
+                                    <div>
+                                        <dt>@Text["MarketObservation_RecordedAtLabel"]</dt>
+                                        <dd aria-label="@row.RecordedAt.AssistiveText">@row.RecordedAt.Text</dd>
+                                    </div>
+                                </dl>
+                            </li>
+                        }
+                    </ol>
+                }
+
+                @if (Model.NextCursor is not null)
+                {
+                    <nav class="pagination" aria-label="@Text["MarketObservations_HistoryHeading"]">
+                        <a asp-page="/Assets/Observations"
+                           asp-route-series="@Model.Selected.Token"
+                           asp-route-cursor="@Model.NextCursor">
+                            @Text["MarketObservations_NextPage"]
+                        </a>
+                    </nav>
+                }
+            </section>
+        }
+    }
+</article>

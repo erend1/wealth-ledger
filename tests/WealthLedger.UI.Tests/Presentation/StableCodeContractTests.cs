@@ -1,13 +1,17 @@
 using WealthLedger.Api.Mapping;
 using WealthLedger.Application.CoreLedger;
+using WealthLedger.Application.MarketReference;
 using WealthLedger.Application.Navigation;
 using WealthLedger.Application.Reconciliation;
+using WealthLedger.Application.Valuation;
 using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.Lots;
+using WealthLedger.Domain.MarketReference;
 using WealthLedger.Domain.Portfolios;
 using WealthLedger.Domain.Reconciliation;
+using WealthLedger.Domain.ValueObjects;
 using WealthLedger.UI.Presentation;
 
 namespace WealthLedger.UI.Tests.Presentation;
@@ -222,6 +226,14 @@ public sealed class StableCodeContractTests
         AssertDescribed(
             Enum.GetValues<ReconciliationResolutionState>(),
             presenter.StableCode);
+        AssertDescribed(Enum.GetValues<MarketSeriesKind>(), presenter.StableCode);
+        AssertDescribed(Enum.GetValues<MarketQuoteUnit>(), presenter.StableCode);
+        AssertDescribed(Enum.GetValues<MarketRevisionKind>(), presenter.StableCode);
+        AssertDescribed(Enum.GetValues<MarketCaptureMethod>(), presenter.StableCode);
+        AssertDescribed(Enum.GetValues<ValuationCompleteness>(), presenter.StableCode);
+        AssertDescribed(Enum.GetValues<ObservationFreshness>(), presenter.StableCode);
+        AssertDescribed(ConstantsOf(typeof(ValuationIssueCodes)), presenter.ValuationIssue);
+        AssertDescribed(ConstantsOf(typeof(ValuationWarningCodes)), presenter.ValuationWarning);
     }
 
     [Fact]
@@ -266,6 +278,96 @@ public sealed class StableCodeContractTests
     }
 
     [Fact]
+    public void MarketReferenceAndValuationCodes_MatchTheApiTransportCodes()
+    {
+        foreach (var (code, kind) in MarketObservationContractMapper.SeriesKindCodes)
+        {
+            Assert.Equal(code, StableCodes.ToCode(kind));
+        }
+
+        foreach (var (code, unit) in MarketObservationContractMapper.QuoteUnitCodes)
+        {
+            Assert.Equal(code, StableCodes.ToCode(unit));
+        }
+
+        foreach (var kind in Enum.GetValues<MarketRevisionKind>())
+        {
+            Assert.Equal(
+                MarketObservationContractMapper.ToCode(kind),
+                StableCodes.ToCode(kind));
+        }
+
+        var series = MarketSeries.Create(
+            MarketSeriesKind.FxRate,
+            foreignCurrency: new CurrencyCode("USD"));
+        var quote = MarketQuote.Create(
+            MarketQuoteUnit.ForeignCurrencyUnit,
+            CurrencyCode.TRY,
+            priceRawE8: 1);
+        var source = MarketQuoteSource.Create("SYNTHETIC", "Synthetic source");
+        var recorded = MarketObservation.Record(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            series,
+            new DateOnly(2026, 1, 1),
+            quote,
+            source,
+            DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(
+            new MarketObservationRevision(recorded, SuccessorId: null)
+                .ToResponse().CaptureMethodCode,
+            StableCodes.ToCode(Assert.Single(Enum.GetValues<MarketCaptureMethod>())));
+
+        foreach (var completeness in Enum.GetValues<ValuationCompleteness>())
+        {
+            foreach (var freshness in Enum.GetValues<ObservationFreshness>())
+            {
+                var response = new DatedValuation(
+                    Guid.NewGuid(),
+                    PortfolioId: null,
+                    new DateOnly(2026, 1, 1),
+                    "TRY",
+                    2,
+                    DateTimeOffset.UnixEpoch,
+                    ValuationPolicy.MethodCode,
+                    ValuationPolicy.FreshnessCode,
+                    ValuationPolicy.MaximumFreshAgeDays,
+                    completeness,
+                    TotalMinorUnits: null,
+                    KnownSubtotalMinorUnits: null,
+                    [
+                        new ValuationLine(
+                            Guid.NewGuid(),
+                            "SYNTHETIC",
+                            "Synthetic asset",
+                            AssetType.Currency,
+                            AssetUnit.CurrencyUnit,
+                            "USD",
+                            AssetIsActive: true,
+                            QuantityRawE8: 1,
+                            FineWeightGrams: null,
+                            AmountMinorUnits: null,
+                            Price: null,
+                            new ValuationObservation(
+                                recorded.Id,
+                                series,
+                                recorded.EffectiveDate,
+                                AgeDays: 0,
+                                freshness,
+                                quote,
+                                source),
+                            IssueCodes: [],
+                            WarningCodes: [])
+                    ]).ToResponse();
+
+                Assert.Equal(response.CompletenessCode, StableCodes.ToCode(completeness));
+                Assert.Equal(response.Lines[0].Fx!.FreshnessCode, StableCodes.ToCode(freshness));
+            }
+        }
+    }
+
+    [Fact]
     public void EveryAssetUnit_HasAQuantityUnitLabel()
     {
         var presenter = new ValuePresenter(PresentationCulture.CreateDefault());
@@ -285,6 +387,9 @@ public sealed class StableCodeContractTests
                 StringComparison.Ordinal);
         }
     }
+
+    private static IEnumerable<string> ConstantsOf(Type codes)
+        => codes.GetFields().Select(field => (string)field.GetRawConstantValue()!);
 
     private static void AssertDescribed<T>(
         IEnumerable<T> values,

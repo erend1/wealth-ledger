@@ -320,7 +320,7 @@ public sealed class ValuationApiTests
         return history;
     }
 
-    private static Task OpenDollarsAsync(
+    internal static Task OpenDollarsAsync(
         WealthLedgerApiFactory factory,
         HttpClient client,
         long quantityRawE8)
@@ -349,7 +349,7 @@ public sealed class ValuationApiTests
             + (portfolioId is null ? "" : $"&portfolioId={portfolioId}"));
 
     // One lira of each new asset, contributed in one transaction.
-    private static async Task ContributeNewAssetsAsync(
+    internal static async Task ContributeNewAssetsAsync(
         WealthLedgerApiFactory factory,
         int count)
     {

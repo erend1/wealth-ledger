@@ -1,0 +1,256 @@
+@page "/assets/observations/{observationId:guid}"
+@model WealthLedger.UI.Pages.Assets.ObservationModel
+@inject UiText Text
+@{
+    Layout = "/Pages/Shared/_ShellLayout.cshtml";
+    ViewData["Title"] = Text["MarketObservation_Title"];
+    ViewData["ActiveNavigation"] = "Assets";
+    var detail = Model.Detail;
+}
+
+<article class="flow" aria-labelledby="observation-heading">
+    <header class="page-heading">
+        <p class="eyebrow">@Text["Assets_Eyebrow"]</p>
+        <h1 id="observation-heading">@Text["MarketObservation_Title"]</h1>
+        <p><a class="card-link" asp-page="/Assets/Observations">@Text["MarketObservations_BackLink"]</a></p>
+    </header>
+
+    @if (Model.HasPageState || detail is null)
+    {
+        <partial name="_MarketReferenceState" model="Model" />
+    }
+    else
+    {
+        var revision = detail.Revision;
+
+        <partial name="_ValidationSummary" />
+
+        @if (Model.Correction is not null)
+        {
+            <partial name="_CorrectionPanel" model="Model.Correction" />
+        }
+
+        <section class="panel flow" aria-labelledby="observation-facts-heading">
+            <h2 id="observation-facts-heading">@Text["MarketObservation_FactsHeading"]</h2>
+            <p>
+                <span class="status-badge status-badge--@revision.State.Modifier"
+                      data-state="@revision.State.Code">@revision.State.Text</span>
+            </p>
+            @if (revision.NoQuoteNote is not null)
+            {
+                <p>@revision.NoQuoteNote</p>
+            }
+            <dl class="fact-grid">
+                <div>
+                    <dt>@Text["MarketObservations_SeriesLabel"]</dt>
+                    <dd>
+                        @detail.Series.Kind · @detail.Series.Name
+                        @if (detail.Series.Code is not null)
+                        {
+                            <code>@detail.Series.Code</code>
+                        }
+                        @if (detail.Series.IsInactive)
+                        {
+                            <text> — @Text["Scope_InactiveMarker"]</text>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>@Text["MarketObservation_EffectiveDateLabel"]</dt>
+                    <dd>@revision.EffectiveDate.Text</dd>
+                </div>
+                @foreach (var leg in revision.Quote)
+                {
+                    <div>
+                        <dt>@leg.Label</dt>
+                        <dd>@leg.Value.Text</dd>
+                    </div>
+                }
+                <div>
+                    <dt>@Text["MarketObservation_RevisionKindLabel"]</dt>
+                    <dd>@revision.RevisionKind.Text</dd>
+                </div>
+                @if (revision.Reason is not null)
+                {
+                    <div>
+                        <dt>@Text["MarketObservation_ReasonLabel"]</dt>
+                        <dd>@revision.Reason</dd>
+                    </div>
+                }
+                <div>
+                    <dt>@Text["MarketObservation_RecordedAtLabel"]</dt>
+                    <dd aria-label="@revision.RecordedAt.AssistiveText">@revision.RecordedAt.Text</dd>
+                </div>
+            </dl>
+            <div class="action-row">
+                @if (detail.PredecessorId is not null)
+                {
+                    <a class="card-link"
+                       asp-page="/Assets/Observation"
+                       asp-route-observationId="@detail.PredecessorId">
+                        @Text["MarketObservation_PredecessorLink"]
+                    </a>
+                }
+                @if (detail.SuccessorId is not null)
+                {
+                    <a class="card-link"
+                       asp-page="/Assets/Observation"
+                       asp-route-observationId="@detail.SuccessorId">
+                        @Text["MarketObservation_SuccessorLink"]
+                    </a>
+                }
+                <a class="card-link"
+                   asp-page="/Assets/Observations"
+                   asp-route-series="@detail.Series.Token">
+                    @Text["MarketObservation_HistoryLink"]
+                </a>
+            </div>
+        </section>
+
+        @if (revision.SourceLabel is not null)
+        {
+            <section class="panel flow" aria-labelledby="observation-source-heading">
+                <h2 id="observation-source-heading">@Text["MarketObservation_SourceHeading"]</h2>
+                <dl class="fact-grid">
+                    <div>
+                        <dt>@Text["MarketObservation_SourceLabelLabel"]</dt>
+                        <dd>@revision.SourceLabel</dd>
+                    </div>
+                    <div>
+                        <dt>@Text["MarketObservation_SourceCodeLabel"]</dt>
+                        <dd><code>@revision.SourceCode</code></dd>
+                    </div>
+                    <div>
+                        <dt>@Text["MarketObservation_SourceReferenceFactLabel"]</dt>
+                        <dd>@(detail.SourceReference ?? Text["MarketObservation_NotRecorded"])</dd>
+                    </div>
+                    <div>
+                        <dt>@Text["MarketObservation_SourceInstantFactLabel"]</dt>
+                        <dd>@(detail.SourceObservedAt?.Text ?? Text["MarketObservation_NotRecorded"])</dd>
+                    </div>
+                    <div>
+                        <dt>@Text["MarketObservation_CaptureMethodLabel"]</dt>
+                        <dd>@detail.CaptureMethod?.Text</dd>
+                    </div>
+                </dl>
+                <p class="muted">@Text["MarketObservation_ManualNotice"]</p>
+            </section>
+        }
+
+        @if (detail.SuccessorId is not null)
+        {
+            <section class="summary-card summary-card--warning flow" role="note">
+                <p>@Text["MarketObservation_NotCurrentNotice"]</p>
+                <a class="card-link"
+                   asp-page="/Assets/Observation"
+                   asp-route-observationId="@detail.SuccessorId">
+                    @Text["MarketObservation_CurrentLink"]
+                </a>
+            </section>
+        }
+
+        @if (detail.CanReplace)
+        {
+            <form class="panel flow"
+                  method="post"
+                  asp-page="/Assets/Observation"
+                  asp-page-handler="Replace"
+                  asp-route-observationId="@revision.ObservationId"
+                  aria-labelledby="observation-replace-heading">
+                <h2 id="observation-replace-heading">
+                    @Text[detail.CanWithdraw ? "MarketObservation_ReplaceHeading" : "MarketObservation_RestoreHeading"]
+                </h2>
+                <p class="help">@Text["MarketObservation_ReplaceIntroduction"]</p>
+                <input type="hidden" name="Replace.IdempotencyKey" value="@Model.Replace.IdempotencyKey" />
+                <partial name="_QuoteAndSourceFields" model="Model.ReplaceFields" />
+                <div class="field">
+                    <label for="Replace_Reason">@Text["MarketObservation_ReasonLabel"]</label>
+                    <input id="Replace_Reason"
+                           name="Replace.Reason"
+                           type="text"
+                           autocomplete="off"
+                           required
+                           maxlength="256"
+                           aria-describedby="Replace_Reason-help"
+                           value="@Model.Replace.Reason" />
+                    <p class="help" id="Replace_Reason-help">@Text["MarketObservation_ReasonHelp"]</p>
+                </div>
+                <div class="action-row">
+                    <button class="button" type="submit">
+                        @Text[detail.CanWithdraw ? "MarketObservation_ReplaceSubmit" : "NewMarketObservation_Submit"]
+                    </button>
+                </div>
+            </form>
+        }
+
+        @if (detail.CanWithdraw)
+        {
+            <form class="panel flow"
+                  method="post"
+                  asp-page="/Assets/Observation"
+                  asp-page-handler="Withdraw"
+                  asp-route-observationId="@revision.ObservationId"
+                  aria-labelledby="observation-withdraw-heading">
+                <h2 id="observation-withdraw-heading">@Text["MarketObservation_WithdrawHeading"]</h2>
+                <p class="help">@Text["MarketObservation_WithdrawIntroduction"]</p>
+                <input type="hidden" name="Withdraw.IdempotencyKey" value="@Model.Withdraw.IdempotencyKey" />
+                <div class="field">
+                    <label for="Withdraw_Reason">@Text["MarketObservation_ReasonLabel"]</label>
+                    <input id="Withdraw_Reason"
+                           name="Withdraw.Reason"
+                           type="text"
+                           autocomplete="off"
+                           required
+                           maxlength="256"
+                           aria-describedby="Withdraw_Reason-help"
+                           value="@Model.Withdraw.Reason" />
+                    <p class="help" id="Withdraw_Reason-help">@Text["MarketObservation_ReasonHelp"]</p>
+                </div>
+                <div class="action-row">
+                    <button class="button button--secondary" type="submit">
+                        @Text["MarketObservation_WithdrawSubmit"]
+                    </button>
+                    <button class="button button--secondary" type="submit" name="Withdraw.Next" value="record">
+                        @Text["MarketObservation_WithdrawAndRecordSubmit"]
+                    </button>
+                </div>
+            </form>
+        }
+
+        <details class="technical-details">
+            <summary>@Text["Common_TechnicalDetails"]</summary>
+            <dl class="fact-grid">
+                <div>
+                    <dt>@Text["MarketObservation_IdLabel"]</dt>
+                    <dd><code class="technical-id">@revision.ObservationId</code></dd>
+                </div>
+                <div>
+                    <dt>@Text["MarketObservation_SeriesKindLabel"]</dt>
+                    <dd><code>@detail.Series.TechnicalKindCode</code></dd>
+                </div>
+                <div>
+                    <dt>@Text["MarketObservation_RevisionKindLabel"]</dt>
+                    <dd><code>@revision.RevisionKind.TechnicalDetail</code></dd>
+                </div>
+                @if (detail.QuoteUnit is not null)
+                {
+                    <div>
+                        <dt>@Text["MarketObservation_QuoteUnitLabel"]</dt>
+                        <dd><code>@detail.QuoteUnit.TechnicalDetail</code></dd>
+                    </div>
+                    <div>
+                        <dt>@Text["MarketObservation_RawValuesLabel"]</dt>
+                        <dd><code>@string.Join(" / ", revision.Quote.Select(leg => leg.RawE8))</code></dd>
+                    </div>
+                }
+                @if (detail.CaptureMethod is not null)
+                {
+                    <div>
+                        <dt>@Text["MarketObservation_CaptureMethodLabel"]</dt>
+                        <dd><code>@detail.CaptureMethod.TechnicalDetail</code></dd>
+                    </div>
+                }
+            </dl>
+        </details>
+    }
+</article>

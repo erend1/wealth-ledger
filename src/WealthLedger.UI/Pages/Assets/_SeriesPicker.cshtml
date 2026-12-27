@@ -1,0 +1,50 @@
+@model WealthLedger.UI.Pages.Assets.SeriesPicker
+@inject UiText Text
+@{
+    // A series chosen through a link may lie beyond the bounded choice list.
+    // It stays selected, so submitting the form never silently drops it.
+    var unlisted = Model.Selected is not null
+                   && !Model.Groups.Any(group => group.Options.Any(
+                       option => option.Value == Model.Selected));
+}
+<form class="filter-panel flow"
+      method="get"
+      action="@Url.Page(Model.Page)">
+    @if (Model.Date is not null)
+    {
+        <input type="hidden" name="date" value="@Model.Date" />
+    }
+    @if (Model.Corrects is not null)
+    {
+        <input type="hidden" name="corrects" value="@Model.Corrects" />
+    }
+    <div class="field">
+        <label for="series">@Text["MarketObservations_SeriesLabel"]</label>
+        <select id="series" name="series" required aria-describedby="series-help">
+            <option value="">@Text["Common_SelectPrompt"]</option>
+            @if (unlisted)
+            {
+                <option value="@Model.Selected" selected="selected">@Text["Scope_UnlistedSelection"]</option>
+            }
+            @foreach (var group in Model.Groups)
+            {
+                <optgroup label="@group.Label">
+                    @foreach (var option in group.Options)
+                    {
+                        var label = option.IsActive
+                            ? option.Label
+                            : option.Label + " — " + Text["Scope_InactiveMarker"];
+
+                        <option value="@option.Value" selected="@(option.Value == Model.Selected)">@label</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <p class="help" id="series-help">
+            @Text[Model.OffersOnlyGold ? "MarketObservations_NoSeriesHelp" : "MarketObservations_SeriesHelp"]
+        </p>
+    </div>
+    <div class="action-row">
+        <button class="button" type="submit">@Model.SubmitLabel</button>
+    </div>
+</form>

@@ -95,6 +95,8 @@ surface; see "Implemented M010 workflows" below. It shows positions grouped by
 portfolio and account, and
 lot-tracked positions open their acquisition lots. Physical-gold lots show
 pieces, gross and fine weight, fineness, acquisition lineage, and custody.
+M011 adds market observations and a dated valuation below Assets; see
+"Implemented M011 workflows" below.
 
 ### Ledger
 
@@ -461,7 +463,8 @@ fresh-process recovery drill; the journey resolves by documented exception,
 and host tests cover the Posted correction. `docs/PROJECT_STATE.md` records
 whether M010 is Verified.
 
-Valuation, market observations, and planning remain in later milestones.
+The M011 pages are described in "Implemented M011 workflows" below. Planning
+remains in later milestones.
 
 ## Implemented recording workflows (M008)
 
@@ -556,7 +559,8 @@ Settings:
 All of them are Ready-only Razor Pages that call Application use cases
 directly. They use the Turkish-first presentation of exact values, work
 without JavaScript, require antiforgery on every POST, and show no market
-value, price, return or performance. Stable identifiers, raw E8 values and
+value, price, return or performance; only the M011 pages show prices and
+values. Stable identifiers, raw E8 values and
 digests appear only under technical details. Failures show sanitized messages
 keyed by stable error codes and never echo input, cursors, SQL or paths.
 
@@ -651,3 +655,77 @@ A separate process test records evidence, observations, a run and a
 resolution through the JSON API of a live host. It then backs up, verifies
 and stages the database, and starts a fresh host over the staged copy. Every
 M010 read route returns exactly what the live host served.
+
+## Implemented M011 workflows
+
+These pages are implemented and covered by focused host and presentation
+tests. Their real-Chromium journey is not implemented yet.
+`docs/PROJECT_STATE.md` records the milestone's verification status. They sit
+below Assets, which links to them:
+
+```text
+/assets/observations
+/assets/observations/new
+/assets/observations/{observationId}
+/assets/valuation
+```
+
+All of them are Ready-only Razor Pages that call Application use cases
+directly, work without JavaScript, and answer with `no-store`. Failures show
+sanitized messages keyed by stable error codes.
+
+**Series.** A series is a fund's unit value, an equity's close, one foreign
+currency's rate, or physical gold's bid and ask per gram of fine gold. The
+reviewer picks one from a list of supported assets and currencies. The form
+then states the whole quote, for example `1 USD = ? TRY`, so its unit, currency
+and direction are never typed.
+
+**Recording** takes an effective date that is not in the future, a positive
+price or rate (or a bid not above the ask), a source code and a source name. A
+source reference and the time at the source are optional.
+- Prices accept at most eight decimals and no thousands separator, and are
+  never rounded.
+- The time at the source is entered in Istanbul time and stored in UTC. A local
+  time that names no instant, or two, is refused.
+- A page-issued retry key makes a double submit return the first record.
+- A series holds one current record per date. A second one is refused with a
+  link to the existing record.
+
+**One record** shows its quote, source, manual capture and revision chain. It is
+current, replaced or withdrawn, in text as well as style. Only a current record
+offers a form:
+
+| State | Replace | Withdraw |
+| --- | --- | --- |
+| Current value | yes | yes |
+| Current withdrawal | yes, with a new value | no |
+| Replaced | no; links to the next record | no |
+
+Both ask for a reason and add a new revision; nothing is edited or deleted. A
+withdrawal means "no value for this date", never zero. The replacement form
+offers the old source again but not the old price.
+
+**Wrong series or date.** A revision cannot move a record to another series or
+date, so this correction is two separate steps: withdraw the wrong record, then
+record the right one. The page shows both records and what each step did, and
+says plainly when the second step is not recorded yet. The second step leaves
+the date blank instead of offering today.
+
+**Dated valuation** asks for a date and optionally one portfolio. The first
+visit derives nothing. Every value is derived on request and stored nowhere.
+
+| Result | Shown |
+| --- | --- |
+| Complete | A total, also when it is zero because nothing was held |
+| Partial | A known subtotal, labelled as not being the total |
+| Unavailable | Neither |
+
+- Each line shows its quantity, its value or the reasons it has none, and the
+  price and rate found with their dates, ages and sources. They are called
+  used only when the line has a value.
+- A quote more than seven days old stays visible but gives no value. A missing
+  or stale quote links to the form that records it.
+- Gold is valued at the bid; the ask is shown as information.
+- A negative historical quantity is flagged and keeps its sign.
+- Values are marks from recorded quotes. They exclude execution costs and lot
+  premiums, and are not a sale offer, cost basis or return.

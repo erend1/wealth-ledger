@@ -22,6 +22,11 @@ public sealed class LocalStartupPageAttribute : Attribute
 
     public IReadOnlyList<LocalStartupMode> AllowedModes { get; }
 
+    /// <summary>
+    /// Keeps every response of the page out of browser and shared caches.
+    /// </summary>
+    public bool NoStore { get; set; }
+
     internal bool Allows(LocalStartupMode mode)
         => AllowedModes.Contains(mode);
 }

@@ -2,10 +2,12 @@ using WealthLedger.Domain.Assets;
 using WealthLedger.Domain.Evidence;
 using WealthLedger.Domain.Ledger;
 using WealthLedger.Domain.Lots;
+using WealthLedger.Domain.MarketReference;
 using WealthLedger.Domain.Portfolios;
 using WealthLedger.Domain.Reconciliation;
 using WealthLedger.Application.LocalData;
 using WealthLedger.Application.Reconciliation;
+using WealthLedger.Application.Valuation;
 
 namespace WealthLedger.UI.Presentation;
 
@@ -40,7 +42,23 @@ public enum StableCodeFamily
     EvidenceMediaType,
     ReconciliationMethod,
     ReconciliationComparisonStatus,
-    ReconciliationResolutionState
+    ReconciliationResolutionState,
+    MarketSeriesKind,
+    MarketQuoteUnit,
+    MarketRevisionKind,
+    MarketCaptureMethod,
+    ValuationCompleteness,
+    ObservationFreshness,
+
+    /// <summary>
+    /// Application already states these reasons as stable text codes.
+    /// </summary>
+    ValuationIssue,
+
+    /// <summary>
+    /// Application already states these notices as stable text codes.
+    /// </summary>
+    ValuationWarning
 }
 
 /// <summary>
@@ -300,6 +318,59 @@ public static class StableCodes
                 "CORRECTED_BY_TRANSACTION",
             ReconciliationResolutionState.DocumentedException =>
                 "DOCUMENTED_EXCEPTION",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(MarketSeriesKind value)
+        => value switch
+        {
+            MarketSeriesKind.FundNav => "FUND_NAV",
+            MarketSeriesKind.EquityClose => "EQUITY_CLOSE",
+            MarketSeriesKind.FxRate => "FX_RATE",
+            MarketSeriesKind.PhysicalGoldBidAsk => "PHYSICAL_GOLD_BID_ASK",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(MarketQuoteUnit value)
+        => value switch
+        {
+            MarketQuoteUnit.FundUnit => "FUND_UNIT",
+            MarketQuoteUnit.Share => "SHARE",
+            MarketQuoteUnit.ForeignCurrencyUnit => "FOREIGN_CURRENCY_UNIT",
+            MarketQuoteUnit.FineGram => "FINE_GRAM",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(MarketRevisionKind value)
+        => value switch
+        {
+            MarketRevisionKind.Initial => "INITIAL",
+            MarketRevisionKind.Replacement => "REPLACEMENT",
+            MarketRevisionKind.Withdrawal => "WITHDRAWAL",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(MarketCaptureMethod value)
+        => value switch
+        {
+            MarketCaptureMethod.Manual => "MANUAL",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(ValuationCompleteness value)
+        => value switch
+        {
+            ValuationCompleteness.Complete => "COMPLETE",
+            ValuationCompleteness.Partial => "PARTIAL",
+            ValuationCompleteness.Unavailable => "UNAVAILABLE",
+            _ => throw Unsupported(value)
+        };
+
+    public static string ToCode(ObservationFreshness value)
+        => value switch
+        {
+            ObservationFreshness.Fresh => "FRESH",
+            ObservationFreshness.Stale => "STALE",
             _ => throw Unsupported(value)
         };
 

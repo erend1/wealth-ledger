@@ -1,0 +1,30 @@
+@model WealthLedger.UI.Pages.Assets.CorrectionDisplay
+@inject UiText Text
+<section class="summary-card flow" role="status" aria-labelledby="correction-heading">
+    <h2 id="correction-heading">@Text["Correction_Heading"]</h2>
+    <p>@Text["Correction_WithdrawnDone"]</p>
+    <p>@Text[Model.RecordedId is null ? "Correction_RecordPending" : "Correction_RecordDone"]</p>
+    <dl class="fact-grid">
+        <div>
+            <dt>@Text["Correction_WithdrawnLabel"]</dt>
+            <dd>
+                <a asp-page="/Assets/Observation"
+                   asp-route-observationId="@Model.WithdrawalId">
+                    @Model.WithdrawnSeries.Kind · @Model.WithdrawnSeries.Name · @Model.WithdrawnDate.Text
+                </a>
+            </dd>
+        </div>
+        @if (Model.RecordedId is not null)
+        {
+            <div>
+                <dt>@Text["Correction_RecordedLabel"]</dt>
+                <dd>
+                    <a asp-page="/Assets/Observation"
+                       asp-route-observationId="@Model.RecordedId">
+                        @Model.RecordedSeries!.Kind · @Model.RecordedSeries.Name · @Model.RecordedDate!.Text
+                    </a>
+                </dd>
+            </div>
+        }
+    </dl>
+</section>
